@@ -4,7 +4,7 @@
   # --- Properties ---
   Title       : InstallationPC
   Description : Preparation des PC par phases, avec reprise.
-  Version     : 1.23.0					# File and product version (1 to 4 numbers)
+  Version     : 1.23.1					# File and product version (1 to 4 numbers)
   Product     :							# Product name (empty = Title)
   Author      :	frbigblow				# fills Company and Copyright when they are empty
   Company     :							# Publisher / company
@@ -81,7 +81,7 @@ if ($Silencieux) {
 
 # Identity (keep $Version in sync with the GitHub release tags)
 $AppName     = 'InstallationPC'           # program file name, window titles, release asset name
-$Version     = '1.23.0'                   # x.y.z
+$Version     = '1.23.1'                   # x.y.z
 $Author      = 'frbigblow'
 $GithubOwner = 'frbigblow'
 $GithubRepo  = 'InstallationPC'
@@ -354,6 +354,10 @@ $BuiltinLang['fr'] = @'
   "arreter_confirmer": "Arrêter l'étape en cours ? Son script sera tué.",
   "arreter_confirmer_utilisateur": "Arrêter cette étape ? Vous pourrez la refaire plus tard.",
   "fermer_confirmer": "Une étape est en cours. L'arrêter et fermer ?",
+  "poste_absent": "Le programme n'est pas installé sur ce PC pour le moment. Contactez le service informatique.",
+  "reset_comptes": "Effacer aussi l'avancement de « Configurer mon poste » de tous les comptes du PC",
+  "poste_reset_aide": "Recommencer « Configurer mon poste » depuis le début, comme la première fois.",
+  "poste_reset_confirmer": "Tout recommencer ?\n\nVotre avancement et vos choix dans « Configurer mon poste » seront effacés. Ce qui est déjà configuré sur le PC reste en place.",
   "reset_bouton": "Reset complet",
   "reset_titre": "RESET COMPLET DU PROGRAMME",
   "reset_recherche": "Recherche d'une mise à jour...",
@@ -363,7 +367,7 @@ $BuiltinLang['fr'] = @'
   "reset_maj_non": "Garder la {0}",
   "reset_maj_echec": "Impossible de rechercher une mise à jour : {0}\n\nContinuer le reset avec la version actuelle ?",
   "reset_maj_ratee": "La mise à jour a échoué, le reset est annulé et rien n'a été effacé : {0}",
-  "reset_texte": "Le programme sera remis à neuf sur ce PC, puis sa fenêtre d'installation s'ouvrira (version {0}).\n\nSeront effacés : le dossier InstallationPCData en entier (avancement, réponses, journaux, compte rendu, identifiants, options), les tâches planifiées et les raccourcis.\n\nCE QUI A DÉJÀ ÉTÉ FAIT SUR LE PC N'EST PAS ANNULÉ : nom, comptes, domaine, logiciels et réglages de Windows restent.",
+  "reset_texte": "Le programme sera remis à neuf sur ce PC, puis sa fenêtre d'installation s'ouvrira (version {0}).\n\nSeront effacés : le dossier InstallationPCData en entier (avancement, réponses, journaux, compte rendu, identifiants, options) et les tâches planifiées. Les raccourcis du menu Démarrer et du Bureau restent.\n\nCE QUI A DÉJÀ ÉTÉ FAIT SUR LE PC N'EST PAS ANNULÉ : nom, comptes, domaine, logiciels et réglages de Windows restent.",
   "reset_perso": "Ces fichiers ajoutés ou modifiés sur ce PC seront perdus. Pour les garder, copiez-les ailleurs avant :",
   "reset_perso_suite": "... et {0} autres",
   "reset_impossible": "Le reset n'a pas pu commencer, rien n'a été effacé. Un fichier ou une fenêtre de l'Explorateur est peut-être ouvert dans InstallationPCData.\n\n{0}",
@@ -2528,7 +2532,7 @@ public static class OutilsSon {
 
 # Gros avertissement : bandeau rouge et case a cocher avant de pouvoir valider.
 # Retourne le numero de l'action choisie (0 ou 1), ou -1 si annule. Entree et Echap annulent.
-function Show-Danger([string]$Titre, [string]$Texte, [string[]]$Actions) {
+function Show-Danger([string]$Titre, [string]$Texte, [string[]]$Actions, [string]$Option) {
     Show-FenetrePrincipale
     $form = New-BaseForm "$AppName - $(T 'danger_titre')" 580 300
     $form.MinimizeBox = $false
@@ -2542,6 +2546,10 @@ function Show-Danger([string]$Titre, [string]$Texte, [string[]]$Actions) {
     $corps.MaximumSize = New-Object System.Drawing.Size((S 548), 0)
     $corps.AutoSize = $true
     $y = 76 + [int][math]::Ceiling($corps.PreferredHeight / $DpiScale) + 16
+    if ($Option) {   # case facultative, cochee au depart
+        $choixOption = New-Check $form $Option 16 $y 548 $true
+        $y += 32
+    }
     $compris = New-Check $form (T 'danger_compris') 16 $y 548 $false
     $compris.ForeColor = $script:Pal.Warning
     $y += 40
@@ -2567,6 +2575,7 @@ function Show-Danger([string]$Titre, [string]$Texte, [string[]]$Actions) {
     $form.ClientSize = New-Object System.Drawing.Size((S 580), (S ($y + 48)))
     Show-Dialog $form
     $choix = [array]::IndexOf($resultats, [string]$form.DialogResult)
+    $script:OptionDanger = [bool]($Option -and $choixOption.Checked)
     $form.Dispose()
     return $choix
 }
@@ -4254,14 +4263,15 @@ function Invoke-ResetComplet {
             if ($perso.Count -gt 8) { $liste += T 'reset_perso_suite' ($perso.Count - 8) }
             $texte += "`r`n`r`n" + (T 'reset_perso') + "`r`n" + ($liste -join "`r`n")
         }
-        if ((Show-Danger (T 'reset_titre') $texte @(T 'reset_bouton')) -ne 0) { return }
+        if ((Show-Danger (T 'reset_titre') $texte @(T 'reset_bouton') (T 'reset_comptes')) -ne 0) { return }
+        $comptes = $script:OptionDanger
 
         if ($release) {
             try { Save-Release $release }
             catch { [void](Show-Msg (T 'reset_maj_ratee' $_.Exception.GetBaseException().Message) -Warn); return }
         }
         if ((Test-OuvertAilleurs) -or -not (Lock-Machine)) { [void](Show-Msg (T 'reset_ouvert') -Warn); return }
-        $echecs = @(Clear-Poste)
+        $echecs = @(Clear-Poste $comptes)
     } catch {   # avant Clear-Poste, ou dossier de donnees utilise : rien n'est efface
         Unlock-Machine
         [void](Show-Msg (T 'reset_impossible' $_.Exception.GetBaseException().Message) -Warn)
@@ -4275,7 +4285,8 @@ function Invoke-ResetComplet {
 
 # Efface tout ce que le programme a mis sur le PC pour lui-meme. Retourne ce qui n'a pas pu etre efface.
 # Leve une erreur, sans avoir rien change, si le dossier de donnees est utilise.
-function Clear-Poste {
+# $Comptes : aussi l'avancement de "Configurer mon poste", pour tous les comptes du PC
+function Clear-Poste([bool]$Comptes) {
     $script:Secrets = @()
     # Renommer d'abord : echoue si un fichier est ouvert, et plus rien ne peut lire un etat a moitie efface
     $ancien = "$($script:DataDir).efface-$((Get-Date).ToString('yyyyMMdd-HHmmss'))"
@@ -4289,7 +4300,8 @@ function Clear-Poste {
             try {
                 $cle = $base.CreateSubKey($CleRegistre)
                 $cle.CreateSubKey($CleReset, [Microsoft.Win32.RegistryKeyPermissionCheck]::Default, [Microsoft.Win32.RegistryOptions]::Volatile).Dispose()
-                foreach ($nom in $cle.GetValueNames()) { $cle.DeleteValue($nom, $false) }
+                foreach ($nom in $cle.GetValueNames()) { if ($nom -ne 'DernierReset') { $cle.DeleteValue($nom, $false) } }
+                if ($Comptes) { $cle.SetValue('DernierReset', (Get-Date).ToString('yyyyMMdd-HHmmss')) }   # voir Clear-AncienPoste
                 foreach ($nom in $cle.GetSubKeyNames()) { if ($nom -ne $CleReset) { $cle.DeleteSubKeyTree($nom, $false) } }
                 $cle.Dispose()
             } finally { $base.Dispose() }
@@ -4309,16 +4321,26 @@ function Clear-Poste {
             if ($LASTEXITCODE -ne 0) { throw "010-fin-connexion-auto : $($sortie -join ' ')" }
         }
     )
-    # Raccourcis, dont celui du profil Default pose par la phase 4, et fichiers a cote du programme
+    # Raccourcis du dossier et du demarrage du profil Default (phase 4), et fichiers a cote du programme
     $default = [string](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList' -ErrorAction SilentlyContinue).Default
-    $menu = [Environment]::GetFolderPath('CommonPrograms')
     $chemins = @(
-        (Get-CheminRaccourci), "$menu\$StartMenuName.lnk", "$menu\$NomLienUtilisateur"
         "$programme\$AppName.lnk", "$programme\$NomLienUtilisateur", "$programme\reglages.json", "$programme\softwares", "$SelfPath.bak"
-        "$env:LOCALAPPDATA\InstallationPC"   # "Configurer mon poste" de ce compte. Les autres comptes gardent leur avancement.
         $ancien
     )
+    if ($Comptes) { $chemins += "$env:LOCALAPPDATA\InstallationPC" }   # ce compte ; pour les autres, voir Clear-AncienPoste
     if ($default) { $chemins += "$default\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\$NomLienUtilisateur" }
+    # Les raccourcis du menu Demarrer et du Bureau restent, avec l'icone de PowerShell : la leur est effacee. L'installation la remet.
+    $actions += {
+        $menu = [Environment]::GetFolderPath('CommonPrograms')
+        $shell = New-Object -ComObject WScript.Shell
+        foreach ($chemin in (Get-CheminRaccourci), "$menu\$StartMenuName.lnk", "$menu\$NomLienUtilisateur") {
+            if (-not (Test-Path -LiteralPath $chemin)) { continue }
+            $lien = $shell.CreateShortcut($chemin)
+            $lien.IconLocation = "$PowerShellExe,0"
+            $lien.Save()
+            Update-IconeBureau $chemin
+        }
+    }
 
     foreach ($action in $actions) { try { $null = & $action } catch { $_.Exception.GetBaseException().Message } }
     foreach ($chemin in $chemins) {
@@ -5398,6 +5420,18 @@ if ($Utilisateur) {
         $script:RemotePath  = Join-Path $script:DataDir 'remote.json'
     }
 
+    # Apres un reset complet du programme, chaque compte efface lui-meme son ancien avancement, a sa prochaine ouverture.
+    # Un administrateur ne doit pas effacer dans le profil d'un autre : un lien pose par l'utilisateur pourrait viser un autre dossier.
+    function Clear-AncienPoste {
+        $reset = [string](Get-ItemProperty -LiteralPath "HKLM:\$CleRegistre" -ErrorAction SilentlyContinue).DernierReset
+        if (-not $reset) { return }
+        $marque = Join-Path $script:DataDir 'reset.txt'
+        if ((Test-Path -LiteralPath $marque) -and [System.IO.File]::ReadAllText($marque) -eq $reset) { return }
+        if (Test-Path -LiteralPath $script:DataDir) { Remove-Item -LiteralPath $script:DataDir -Recurse -Force -ErrorAction Stop }
+        [void][System.IO.Directory]::CreateDirectory($script:DataDir)
+        Write-TextFile $marque $reset
+    }
+
     # Un texte "cle_utilisateur" passe avant le texte habituel, qui parle de phases
     function T([string]$Key, [object[]]$Values) {
         $text = $script:Strings["$($Key)_utilisateur"]
@@ -5639,7 +5673,8 @@ if ($Utilisateur) {
     function Get-BoutonCouleurs {
         $signe = if ($Poste.Mode -eq 'sombre') { '&#xE706;' } else { '&#xE708;' }   # soleil, lune
         $aide = ConvertTo-Xaml (T $(if ($Poste.Mode -eq 'sombre') { 'poste_clair' } else { 'poste_sombre' }))
-        "<Button Tag='couleurs' Style='{StaticResource Secondaire}' Width='44' Height='44' Padding='0' ToolTip='$aide' AutomationProperties.Name='$aide'><TextBlock Text='$signe' FontFamily='Segoe MDL2 Assets' FontSize='18'/></Button>"
+        $reglages = ConvertTo-Xaml (T 'settings')
+        "<StackPanel Orientation='Horizontal'><Button Tag='couleurs' Style='{StaticResource Secondaire}' Width='44' Height='44' Padding='0' ToolTip='$aide' AutomationProperties.Name='$aide'><TextBlock Text='$signe' FontFamily='Segoe MDL2 Assets' FontSize='18'/></Button><Button Tag='reglages' IsEnabled='$(-not $script:Execution)' Style='{StaticResource Secondaire}' Width='44' Height='44' Padding='0' Margin='8,0,0,0' ToolTip='$reglages' AutomationProperties.Name='$reglages'><TextBlock Text='&#xE713;' FontFamily='Segoe MDL2 Assets' FontSize='18'/></Button></StackPanel>"
     }
 
     function Get-EcranSociete {
@@ -5758,6 +5793,33 @@ $(Get-BoutonXaml (T 'poste_voir') 'tuiles' 'Secondaire' "DockPanel.Dock='Right' 
         $Poste.Xaml = $xaml
     }
 
+    # Roue dentee : reset de ce compte seulement, sans droits administrateur
+    function Show-ReglagesPoste {
+        $form = New-BaseForm "$AppName - $(T 'settings_title')" 420 176
+        $form.MinimizeBox = $false
+        [void](New-Label $form (T 'poste_reset_aide') 16 14 388 44)
+        $reset = New-Btn $form (T 'reset_bouton') 16 66 388 40 {
+            if (-not (Show-Msg (T 'poste_reset_confirmer') -YesNo -Warn)) { return }
+            try { Reset-Poste } catch { [void](Show-Msg (T 'action_failed' $_.Exception.GetBaseException().Message) -Warn) }
+        }
+        $reset.ForeColor = $script:Pal.Warning
+        $reset.FlatAppearance.BorderColor = $script:Pal.Warning
+        [void](New-Label $form "v$Version" 16 134 150 -Muted)
+        [void](New-CloseBtn $form $form 308 130)
+        Show-Dialog $form
+        $form.Dispose()
+    }
+
+    # Efface l'avancement, les choix et les journaux de ce compte, puis rouvre la fenetre comme la premiere fois
+    function Reset-Poste {
+        $ancien = "$($script:DataDir).efface-$((Get-Date).ToString('yyyyMMdd-HHmmss'))"
+        [System.IO.Directory]::Move($script:DataDir, $ancien)   # echoue si un fichier est ouvert : rien n'est efface
+        $script:CanSave = $false
+        Remove-Item -LiteralPath $ancien -Recurse -Force -ErrorAction SilentlyContinue
+        [void](Start-Copie -Options '-Utilisateur -SansMiseAJour')
+        Stop-App
+    }
+
     # $Action : "nom" ou "nom:valeur", mis dans Tag par les ecrans
     function Invoke-ActionPoste([string]$Action) {
         $nom, $valeur = $Action -split ':', 2
@@ -5783,6 +5845,7 @@ $(Get-BoutonXaml (T 'poste_voir') 'tuiles' 'Secondaire' "DockPanel.Dock='Right' 
                 Export-Valeurs $valeurs
                 Move-Suite
             }
+            'reglages' { Show-ReglagesPoste; return }
             'changer' { $Poste.Vue = 'societe' }
             'tuiles'  { $Poste.Vue = 'tuiles'; $Poste.Guide = $false }
             'voir'    { $Poste.Etape = $valeur }
@@ -5882,6 +5945,7 @@ $(Get-BoutonXaml (T 'poste_voir') 'tuiles' 'Secondaire' "DockPanel.Dock='Right' 
             $lien = Join-Path ([Environment]::GetFolderPath('Startup')) $NomLienUtilisateur
             Remove-Item -LiteralPath $lien -Force -ErrorAction SilentlyContinue
             Set-DataDir ''
+            try { Clear-AncienPoste } catch { }   # essaye de nouveau plus bas
             if ($script:Session.MembreAdmin -or (Test-Path -LiteralPath $script:ConfigPath)) {
                 $script:FenetreVue = $true   # fermeture voulue : pas de message "n'a pas pu s'ouvrir"
                 return $false
@@ -5893,6 +5957,7 @@ $(Get-BoutonXaml (T 'poste_voir') 'tuiles' 'Secondaire' "DockPanel.Dock='Right' 
         $script:NeedRestore = [bool]$Relaunched
         $script:CanSave = $true
         Set-DataDir ''
+        try { Clear-AncienPoste } catch { }   # fichier ouvert : a la prochaine ouverture
         Initialize-DataFiles
         Import-Resources
         Import-Config
@@ -5902,6 +5967,11 @@ $(Get-BoutonXaml (T 'poste_voir') 'tuiles' 'Secondaire' "DockPanel.Dock='Right' 
         $script:AppName = T 'titre_utilisateur'
         [void][TemplateNative]::SetCurrentProcessExplicitAppUserModelID('InstallationPC.Utilisateur')
         Import-Icons
+        if (-not (Test-Path -LiteralPath (Get-DossierScripts))) {   # reset complet, pas encore reinstalle
+            if (-not $PremiereSession) { [void](Show-Msg (T 'poste_absent') -Warn) }
+            $script:FenetreVue = $true
+            return $false
+        }
         if (-not (Lock-Session)) { if (-not $PremiereSession) { [void](Show-Msg (T 'deja_en_cours') -Warn) }; $script:FenetreVue = $true; return $false }
         if (-not $SansMiseAJour -and (Update-DepuisUtilisateur)) {
             if (Start-Copie -Options "-Utilisateur -SansMiseAJour$(if ($PremiereSession) { ' -PremiereSession' })") { $script:FenetreVue = $true; return $false }
