@@ -4,7 +4,7 @@
   # --- Properties ---
   Title       : InstallationPC
   Description : Preparation des PC par phases, avec reprise.
-  Version     : 1.23.1					# File and product version (1 to 4 numbers)
+  Version     : 1.24.0					# File and product version (1 to 4 numbers)
   Product     :							# Product name (empty = Title)
   Author      :	frbigblow				# fills Company and Copyright when they are empty
   Company     :							# Publisher / company
@@ -81,7 +81,7 @@ if ($Silencieux) {
 
 # Identity (keep $Version in sync with the GitHub release tags)
 $AppName     = 'InstallationPC'           # program file name, window titles, release asset name
-$Version     = '1.23.1'                   # x.y.z
+$Version     = '1.24.0'                   # x.y.z
 $Author      = 'frbigblow'
 $GithubOwner = 'frbigblow'
 $GithubRepo  = 'InstallationPC'
@@ -355,9 +355,18 @@ $BuiltinLang['fr'] = @'
   "arreter_confirmer_utilisateur": "Arrêter cette étape ? Vous pourrez la refaire plus tard.",
   "fermer_confirmer": "Une étape est en cours. L'arrêter et fermer ?",
   "poste_absent": "Le programme n'est pas installé sur ce PC pour le moment. Contactez le service informatique.",
-  "reset_comptes": "Effacer aussi l'avancement de « Configurer mon poste » de tous les comptes du PC",
   "poste_reset_aide": "Recommencer « Configurer mon poste » depuis le début, comme la première fois.",
   "poste_reset_confirmer": "Tout recommencer ?\n\nVotre avancement et vos choix dans « Configurer mon poste » seront effacés. Ce qui est déjà configuré sur le PC reste en place.",
+  "reset_choix": "Que voulez-vous remettre à zéro ?",
+  "reset_choix_programme": "Tout le programme sur ce PC, puis nouvelle installation.",
+  "reset_choix_tous": "Tous les utilisateurs",
+  "reset_choix_aide": "Leur avancement dans « Configurer mon poste ».",
+  "reset_jamais": "{0}  (jamais ouvert)",
+  "reset_titre_comptes": "RESET DES UTILISATEURS",
+  "reset_texte_comptes": "« Configurer mon poste » repartira de zéro, à sa prochaine ouverture, pour :",
+  "reset_texte_reste": "CE QUI A DÉJÀ ÉTÉ FAIT SUR LE PC N'EST PAS ANNULÉ : nom, comptes, domaine, logiciels et réglages de Windows restent.",
+  "reset_comptes_fait": "C'est noté. Pour ces utilisateurs, « Configurer mon poste » repartira de zéro à sa prochaine ouverture. S'il est ouvert en ce moment, il faut le fermer et le rouvrir.",
+  "log_reset_comptes": "Reset de « Configurer mon poste » demandé pour : {0}.",
   "reset_bouton": "Reset complet",
   "reset_titre": "RESET COMPLET DU PROGRAMME",
   "reset_recherche": "Recherche d'une mise à jour...",
@@ -367,9 +376,9 @@ $BuiltinLang['fr'] = @'
   "reset_maj_non": "Garder la {0}",
   "reset_maj_echec": "Impossible de rechercher une mise à jour : {0}\n\nContinuer le reset avec la version actuelle ?",
   "reset_maj_ratee": "La mise à jour a échoué, le reset est annulé et rien n'a été effacé : {0}",
-  "reset_texte": "Le programme sera remis à neuf sur ce PC, puis sa fenêtre d'installation s'ouvrira (version {0}).\n\nSeront effacés : le dossier InstallationPCData en entier (avancement, réponses, journaux, compte rendu, identifiants, options) et les tâches planifiées. Les raccourcis du menu Démarrer et du Bureau restent.\n\nCE QUI A DÉJÀ ÉTÉ FAIT SUR LE PC N'EST PAS ANNULÉ : nom, comptes, domaine, logiciels et réglages de Windows restent.",
+  "reset_texte": "Le programme sera remis à neuf sur ce PC, puis sa fenêtre d'installation s'ouvrira (version {0}).\n\nSeront effacés : le dossier InstallationPCData en entier (avancement, réponses, journaux, compte rendu, identifiants, options) et les tâches planifiées. Les raccourcis du menu Démarrer et du Bureau restent.",
   "reset_perso": "Ces fichiers ajoutés ou modifiés sur ce PC seront perdus. Pour les garder, copiez-les ailleurs avant :",
-  "reset_perso_suite": "... et {0} autres",
+  "reset_suite": "... et {0} autres",
   "reset_impossible": "Le reset n'a pas pu commencer, rien n'a été effacé. Un fichier ou une fenêtre de l'Explorateur est peut-être ouvert dans InstallationPCData.\n\n{0}",
   "reset_partiel": "Le reset est fait, mais ceci n'a pas pu être effacé :",
   "options_titre": "Options de préparation",
@@ -1836,6 +1845,7 @@ $CodesRedemarrage  = @(3010, 1641)  # etape reussie, redemarrage necessaire (cod
 $StatutsFinis = @('ok', 'avertissement', 'ignoree', 'forcee')   # forcee = marquee faite sans execution
 $IdControle    = 'controle-final'   # scripts\controle-final.ps1, lance apres la derniere etape de la phase 4
 $CleReset     = 'ResetComplet'     # sous $CleRegistre, cle volatile : PC remis a zero, en attente d'une nouvelle installation
+$CleResets    = 'Resets'           # sous $CleRegistre : une valeur par compte a remettre a zero, voir Clear-AncienPoste
 $ClePending   = 'SOFTWARE\InstallationPC\RedemarrageRequis'   # cle volatile : Windows l'efface au redemarrage
 $Utf8Bom      = New-Object System.Text.UTF8Encoding($true)
 
@@ -2532,7 +2542,7 @@ public static class OutilsSon {
 
 # Gros avertissement : bandeau rouge et case a cocher avant de pouvoir valider.
 # Retourne le numero de l'action choisie (0 ou 1), ou -1 si annule. Entree et Echap annulent.
-function Show-Danger([string]$Titre, [string]$Texte, [string[]]$Actions, [string]$Option) {
+function Show-Danger([string]$Titre, [string]$Texte, [string[]]$Actions) {
     Show-FenetrePrincipale
     $form = New-BaseForm "$AppName - $(T 'danger_titre')" 580 300
     $form.MinimizeBox = $false
@@ -2546,10 +2556,6 @@ function Show-Danger([string]$Titre, [string]$Texte, [string[]]$Actions, [string
     $corps.MaximumSize = New-Object System.Drawing.Size((S 548), 0)
     $corps.AutoSize = $true
     $y = 76 + [int][math]::Ceiling($corps.PreferredHeight / $DpiScale) + 16
-    if ($Option) {   # case facultative, cochee au depart
-        $choixOption = New-Check $form $Option 16 $y 548 $true
-        $y += 32
-    }
     $compris = New-Check $form (T 'danger_compris') 16 $y 548 $false
     $compris.ForeColor = $script:Pal.Warning
     $y += 40
@@ -2575,7 +2581,6 @@ function Show-Danger([string]$Titre, [string]$Texte, [string[]]$Actions, [string
     $form.ClientSize = New-Object System.Drawing.Size((S 580), (S ($y + 48)))
     Show-Dialog $form
     $choix = [array]::IndexOf($resultats, [string]$form.DialogResult)
-    $script:OptionDanger = [bool]($Option -and $choixOption.Checked)
     $form.Dispose()
     return $choix
 }
@@ -4240,11 +4245,101 @@ function Get-FichiersPerso {
     if (Test-Path -LiteralPath (Join-Path $programme 'reglages.json')) { 'reglages.json' }
 }
 
+# Comptes qui ont un profil sur ce PC : Sid, Nom, et Ouvert si "Configurer mon poste" y a deja servi
+function Get-ComptesPoste {
+    $comptes = foreach ($cle in Get-ChildItem -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList' | Where-Object { $_.PSChildName -match '^S-1-(5-21|12-1)-[\d-]+$' }) {
+        $dossier = [string]$cle.GetValue('ProfileImagePath')
+        if (-not $dossier -or -not (Test-Path -LiteralPath $dossier)) { continue }
+        $nom = Split-Path -Leaf $dossier
+        try { $nom = (New-Object System.Security.Principal.SecurityIdentifier($cle.PSChildName)).Translate([System.Security.Principal.NTAccount]).Value -replace "^$([regex]::Escape($env:COMPUTERNAME))\\", '' } catch { }   # compte supprime, ou domaine injoignable
+        [pscustomobject]@{ Sid = $cle.PSChildName; Nom = $nom; Ouvert = Test-Path -LiteralPath (Join-Path $dossier 'AppData\Local\InstallationPC') }
+    }
+    return @($comptes | Sort-Object Nom)
+}
+
+# Liste a cocher, rien de coche au depart. Retourne @{ Programme; Comptes }, ou $null si on annule.
+function Show-ChoixReset {
+    $comptes = @(Get-ComptesPoste)
+    $ui = @{ Choix = $null }
+    $form = New-BaseForm "$AppName - $(T 'reset_bouton')" 480 420
+    $form.MinimizeBox = $false
+    [void](New-Label $form (T 'reset_choix') 16 12 448)
+    $zone = New-Zone $form 12 42 456 58
+    $ui.Programme = New-Check $zone $AppName 12 6 432 $false
+    [void](New-Label $zone (T 'reset_choix_programme') 30 30 414 -Muted)
+    $zone = New-Zone $form 12 108 456 254
+    $ui.Tous = New-Check $zone (T 'reset_choix_tous') 12 6 432 $false
+    $ui.Tous.AutoCheck = $false   # coche, vide, ou a moitie si une partie des comptes est cochee
+    [void](New-Label $zone (T 'reset_choix_aide') 30 30 414 -Muted)
+    $liste = New-Object System.Windows.Forms.CheckedListBox
+    $liste.CheckOnClick = $true
+    $liste.BorderStyle = 'FixedSingle'
+    $liste.IntegralHeight = $false
+    $liste.BackColor = $script:Pal.Control
+    $liste.ForeColor = $script:Pal.Text
+    foreach ($compte in $comptes) { [void]$liste.Items.Add($(if ($compte.Ouvert) { $compte.Nom } else { T 'reset_jamais' $compte.Nom })) }
+    $ui.Liste = Add-Control $zone $liste 30 58 414 184
+    $ui.Tous.Enabled = $comptes.Count -gt 0
+    $ui.Suite = New-Btn $form (T 'poste_continuer') 298 374 170 34 {
+        $ui.Choix = @{ Programme = $ui.Programme.Checked; Comptes = @($ui.Liste.CheckedIndices | ForEach-Object { $comptes[$_] }) }
+        $this.FindForm().Close()
+    }
+    $ui.Suite.ForeColor = $script:Pal.Warning
+    $ui.Suite.FlatAppearance.BorderColor = $script:Pal.Warning
+    $annuler = New-Btn $form (T 'annuler') 12 374 110 34 -Primary
+    $annuler.DialogResult = 'Cancel'
+    $ui.Maj = {
+        param([int]$nombre)
+        $ui.Tous.CheckState = if (-not $nombre) { 'Unchecked' } elseif ($nombre -eq $ui.Liste.Items.Count) { 'Checked' } else { 'Indeterminate' }
+        $ui.Suite.Enabled = $ui.Programme.Checked -or $nombre -gt 0
+    }
+    $ui.Programme.Add_CheckedChanged({ & $ui.Maj $ui.Liste.CheckedItems.Count })
+    $liste.Add_ItemCheck({   # appele juste avant le changement
+        $nombre = $this.CheckedItems.Count
+        if ($_.NewValue -eq 'Checked') { $nombre++ } else { $nombre-- }
+        & $ui.Maj $nombre
+    })
+    $ui.Tous.Add_Click({
+        $cocher = $ui.Tous.CheckState -ne 'Checked'
+        for ($i = 0; $i -lt $ui.Liste.Items.Count; $i++) { if ($ui.Liste.GetItemChecked($i) -ne $cocher) { $ui.Liste.SetItemChecked($i, $cocher) } }
+    })
+    & $ui.Maj 0
+    $form.CancelButton = $annuler
+    $form.ActiveControl = $annuler
+    Show-Dialog $form
+    $form.Dispose()
+    return $ui.Choix
+}
+
+# Demande a "Configurer mon poste" de ces comptes de repartir de zero a sa prochaine ouverture
+function Set-ResetComptes($Comptes) {
+    $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64')
+    try {
+        $cle = $base.CreateSubKey("$CleRegistre\$CleResets")
+        $date = (Get-Date).ToString('yyyyMMdd-HHmmss')
+        foreach ($compte in $Comptes) { $cle.SetValue($compte.Sid, $date) }
+        $cle.Dispose()
+    } finally { $base.Dispose() }
+}
+
 function Invoke-ResetComplet {
     if ($IsIse -or -not (Test-ModificationPossible)) { return }
     try {
-        if (Test-OuvertAilleurs) { [void](Show-Msg (T 'reset_ouvert') -Warn); return }
+        $demande = Show-ChoixReset
+        if (-not $demande) { return }
+        $liste = { param($Lignes) @(@($Lignes | Select-Object -First 8 | ForEach-Object { "- $_" }) + @(if (@($Lignes).Count -gt 8) { T 'reset_suite' (@($Lignes).Count - 8) })) -join "`r`n" }
+        $texteComptes = ''
+        if ($demande.Comptes) { $texteComptes = (T 'reset_texte_comptes') + "`r`n" + (& $liste @($demande.Comptes | ForEach-Object { $_.Nom })) }
 
+        if (-not $demande.Programme) {
+            if ((Show-Danger (T 'reset_titre_comptes') ($texteComptes + "`r`n`r`n" + (T 'reset_texte_reste')) @(T 'reset_bouton')) -ne 0) { return }
+            Set-ResetComptes $demande.Comptes
+            Write-Journal 'ATTENTION' (T 'log_reset_comptes' (@($demande.Comptes | ForEach-Object { $_.Nom }) -join ', '))
+            [void](Show-Msg (T 'reset_comptes_fait'))
+            return
+        }
+
+        if (Test-OuvertAilleurs) { [void](Show-Msg (T 'reset_ouvert') -Warn); return }
         $release = $null
         try { $release = Get-ReleasePlusRecente }
         catch { if (-not (Show-Msg (T 'reset_maj_echec' $_.Exception.GetBaseException().Message) -YesNo -Warn)) { return } }
@@ -4256,22 +4351,19 @@ function Invoke-ResetComplet {
             if ($choix -eq 0) { $version = $nouvelle } else { $release = $null }
         }
 
-        $texte = T 'reset_texte' $version
+        $texte = (T 'reset_texte' $version)
+        if ($texteComptes) { $texte += "`r`n`r`n" + $texteComptes }
+        $texte += "`r`n`r`n" + (T 'reset_texte_reste')
         $perso = @(Get-FichiersPerso)
-        if ($perso) {
-            $liste = @($perso | Select-Object -First 8 | ForEach-Object { "- $_" })
-            if ($perso.Count -gt 8) { $liste += T 'reset_perso_suite' ($perso.Count - 8) }
-            $texte += "`r`n`r`n" + (T 'reset_perso') + "`r`n" + ($liste -join "`r`n")
-        }
-        if ((Show-Danger (T 'reset_titre') $texte @(T 'reset_bouton') (T 'reset_comptes')) -ne 0) { return }
-        $comptes = $script:OptionDanger
+        if ($perso) { $texte += "`r`n`r`n" + (T 'reset_perso') + "`r`n" + (& $liste $perso) }
+        if ((Show-Danger (T 'reset_titre') $texte @(T 'reset_bouton')) -ne 0) { return }
 
         if ($release) {
             try { Save-Release $release }
             catch { [void](Show-Msg (T 'reset_maj_ratee' $_.Exception.GetBaseException().Message) -Warn); return }
         }
         if ((Test-OuvertAilleurs) -or -not (Lock-Machine)) { [void](Show-Msg (T 'reset_ouvert') -Warn); return }
-        $echecs = @(Clear-Poste $comptes)
+        $echecs = @(Clear-Poste $demande.Comptes)
     } catch {   # avant Clear-Poste, ou dossier de donnees utilise : rien n'est efface
         Unlock-Machine
         [void](Show-Msg (T 'reset_impossible' $_.Exception.GetBaseException().Message) -Warn)
@@ -4285,8 +4377,8 @@ function Invoke-ResetComplet {
 
 # Efface tout ce que le programme a mis sur le PC pour lui-meme. Retourne ce qui n'a pas pu etre efface.
 # Leve une erreur, sans avoir rien change, si le dossier de donnees est utilise.
-# $Comptes : aussi l'avancement de "Configurer mon poste", pour tous les comptes du PC
-function Clear-Poste([bool]$Comptes) {
+# $Comptes : ceux dont "Configurer mon poste" repart aussi de zero
+function Clear-Poste($Comptes) {
     $script:Secrets = @()
     # Renommer d'abord : echoue si un fichier est ouvert, et plus rien ne peut lire un etat a moitie efface
     $ancien = "$($script:DataDir).efface-$((Get-Date).ToString('yyyyMMdd-HHmmss'))"
@@ -4300,12 +4392,12 @@ function Clear-Poste([bool]$Comptes) {
             try {
                 $cle = $base.CreateSubKey($CleRegistre)
                 $cle.CreateSubKey($CleReset, [Microsoft.Win32.RegistryKeyPermissionCheck]::Default, [Microsoft.Win32.RegistryOptions]::Volatile).Dispose()
-                foreach ($nom in $cle.GetValueNames()) { if ($nom -ne 'DernierReset') { $cle.DeleteValue($nom, $false) } }
-                if ($Comptes) { $cle.SetValue('DernierReset', (Get-Date).ToString('yyyyMMdd-HHmmss')) }   # voir Clear-AncienPoste
-                foreach ($nom in $cle.GetSubKeyNames()) { if ($nom -ne $CleReset) { $cle.DeleteSubKeyTree($nom, $false) } }
+                foreach ($nom in $cle.GetValueNames()) { $cle.DeleteValue($nom, $false) }
+                foreach ($nom in $cle.GetSubKeyNames()) { if ($nom -notin $CleReset, $CleResets) { $cle.DeleteSubKeyTree($nom, $false) } }
                 $cle.Dispose()
             } finally { $base.Dispose() }
         }
+        { if ($Comptes) { Set-ResetComptes $Comptes } }
         {   # Taches planifiees et leur dossier
             $service = New-Object -ComObject Schedule.Service
             $service.Connect()
@@ -4327,7 +4419,6 @@ function Clear-Poste([bool]$Comptes) {
         "$programme\$AppName.lnk", "$programme\$NomLienUtilisateur", "$programme\reglages.json", "$programme\softwares", "$SelfPath.bak"
         $ancien
     )
-    if ($Comptes) { $chemins += "$env:LOCALAPPDATA\InstallationPC" }   # ce compte ; pour les autres, voir Clear-AncienPoste
     if ($default) { $chemins += "$default\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\$NomLienUtilisateur" }
     # Les raccourcis du menu Demarrer et du Bureau restent, avec l'icone de PowerShell : la leur est effacee. L'installation la remet.
     $actions += {
@@ -5420,10 +5511,10 @@ if ($Utilisateur) {
         $script:RemotePath  = Join-Path $script:DataDir 'remote.json'
     }
 
-    # Apres un reset complet du programme, chaque compte efface lui-meme son ancien avancement, a sa prochaine ouverture.
+    # Compte coche dans le reset d'InstallationPC (Set-ResetComptes) : il efface lui-meme son avancement, a l'ouverture suivante.
     # Un administrateur ne doit pas effacer dans le profil d'un autre : un lien pose par l'utilisateur pourrait viser un autre dossier.
     function Clear-AncienPoste {
-        $reset = [string](Get-ItemProperty -LiteralPath "HKLM:\$CleRegistre" -ErrorAction SilentlyContinue).DernierReset
+        $reset = [string](Get-ItemProperty -LiteralPath "HKLM:\$CleRegistre\$CleResets" -ErrorAction SilentlyContinue).($script:Session.Sid)
         if (-not $reset) { return }
         $marque = Join-Path $script:DataDir 'reset.txt'
         if ((Test-Path -LiteralPath $marque) -and [System.IO.File]::ReadAllText($marque) -eq $reset) { return }

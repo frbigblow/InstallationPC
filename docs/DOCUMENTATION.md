@@ -301,17 +301,24 @@ Ces actions affichent un avertissement rouge avec une case à cocher.
 - Après un abandon, le programme reste ouvert. Cliquer sur **Reprendre**, tout de suite ou après l'avoir relancé à la main. Il propose de **reprendre** au début de l'étape interrompue ou en erreur, ou de **repartir de zéro** (une copie datée de l'avancement est gardée). Les identifiants sont redemandés s'ils servent encore, et le raccourci et la tâche planifiée sont remis.
 
 ## Reset complet
-**Paramètres** > **Reset complet** remet le programme à neuf sur le PC, puis rouvre sa fenêtre d'installation.
+**Paramètres** > **Reset complet** ouvre une liste, où rien n'est coché au départ :
 
-1. Il cherche une mise à jour et propose de l'installer avant : le reset repart alors avec la nouvelle version.
-2. Un avertissement rouge dit ce qui sera effacé, et liste les fichiers ajoutés ou modifiés à la main dans `InstallationPCData` (installateurs, `.reg`...) ainsi que `reglages.json` à côté du programme : ils seraient perdus.
-3. Sont effacés : `InstallationPCData` en entier, le dossier **InstallationPC** du Planificateur de tâches, les raccourcis du dossier du programme et du démarrage du profil Default, les valeurs de `HKLM\SOFTWARE\InstallationPC` (il y reste la date du reset), l'ouverture automatique de session si elle attendait encore, et, si la case est cochée (elle l'est au départ), l'avancement de « Configurer mon poste » de tous les comptes. Celui des autres comptes du PC s'efface à leur prochaine ouverture de « Configurer mon poste ».
-4. Seul `InstallationPC.ps1` reste dans son dossier, et s'ouvre sur la fenêtre d'installation. Si on la ferme, le raccourci InstallationPC du menu Démarrer ou du Bureau la rouvre : ces raccourcis restent, avec l'icône de PowerShell jusqu'à l'installation.
+- **InstallationPC** : remet le programme à neuf sur le PC, puis rouvre sa fenêtre d'installation.
+- **Tous les utilisateurs**, ou seulement ceux cochés dessous : leur « Configurer mon poste » repart de zéro à sa prochaine ouverture.
+
+Un avertissement rouge dit ensuite ce qui sera effacé.
+
+Pour **InstallationPC** :
+1. Il cherche une mise à jour et propose de l'installer avant : le programme repart alors avec la nouvelle version.
+2. L'avertissement liste les fichiers ajoutés ou modifiés à la main dans `InstallationPCData` (installateurs, `.reg`...) ainsi que `reglages.json` à côté du programme : ils seraient perdus.
+3. Sont effacés : `InstallationPCData` en entier, le dossier **InstallationPC** du Planificateur de tâches, les raccourcis du dossier du programme et du démarrage du profil Default, les valeurs de `HKLM\SOFTWARE\InstallationPC`, et l'ouverture automatique de session si elle attendait encore.
+4. Restent `InstallationPC.ps1`, qui s'ouvre sur la fenêtre d'installation, et les raccourcis du menu Démarrer et du Bureau, avec l'icône de PowerShell jusqu'à l'installation. Si on ferme la fenêtre, le raccourci InstallationPC la rouvre.
 
 - Ce que les étapes ont fait à Windows n'est pas annulé : nom, comptes, domaine, logiciels, réglages.
-- Un utilisateur peut aussi remettre à zéro **son** « Configurer mon poste », sans droits administrateur : roue dentée en haut à droite, puis **Reset complet**. Son avancement est dans `%LOCALAPPDATA%\InstallationPC`.
+- Un utilisateur peut aussi remettre à zéro **son** « Configurer mon poste », sans droits administrateur : roue dentée en haut à droite, puis **Reset complet**.
+- L'avancement d'un utilisateur est dans son profil, `%LOCALAPPDATA%\InstallationPC`. L'administrateur n'y efface rien : la clé `HKLM\SOFTWARE\InstallationPC\Resets` note les comptes cochés, et « Configurer mon poste » efface lui-même ses données.
 - Entre le reset et l'installation, « Configurer mon poste » dit que le programme n'est pas installé.
-- Impossible pendant une étape, ou si le programme est ouvert dans une autre session.
+- Reset d'InstallationPC impossible pendant une étape, ou si le programme est ouvert dans une autre session.
 - Déploiement par GPO : jusqu'à l'installation suivante ou au prochain redémarrage de Windows, la tâche de la GPO ne réinstalle pas le programme. Après un redémarrage sans installation, elle le réinstalle et note le PC comme déjà préparé.
 
 ## Identifiants
