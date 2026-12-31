@@ -1,4 +1,5 @@
-# Recopie docs/DOCUMENTATION.md dans la page d'accueil du wiki, a chaque changement sur main.
+# Recopie docs/DOCUMENTATION.md dans la page d'accueil du wiki, et docs/DESINSTALLATION.md dans la page Desinstallation, a chaque changement sur main.
+# Pour une page de plus : l'ajouter dans PAGES et dans paths.
 # La toute premiere page du wiki se cree sur le site : GitHub ne cree le depot du wiki qu'a ce moment-la.
 name: Wiki
 
@@ -7,6 +8,7 @@ on:
     branches: [main]
     paths:
       - docs/DOCUMENTATION.md
+      - docs/DESINSTALLATION.md
       - .github/workflows/wiki.yml
   gollum:              # page du wiki creee ou modifiee sur le site : l'accueil est remis a jour
   workflow_dispatch:
@@ -39,7 +41,7 @@ jobs:
           python3 - <<'PY'
           import os, posixpath, re
           depot = os.environ['DEPOT']
-          texte = open('docs/DOCUMENTATION.md', encoding='utf-8-sig', newline='').read().replace('\r\n', '\n')
+          PAGES = {'docs/DOCUMENTATION.md': 'Home', 'docs/DESINSTALLATION.md': 'Desinstallation'}
 
           def adresse(lien, image):
               if re.match(r'[a-z]+:|#|/', lien):
@@ -48,16 +50,20 @@ jobs:
               chemin = posixpath.normpath(posixpath.join('docs', chemin))
               if image:
                   return f'https://raw.githubusercontent.com/{depot}/main/{chemin}'
+              if chemin in PAGES:   # une page du wiki renvoie a l'autre
+                  return f'https://github.com/{depot}/wiki/{PAGES[chemin]}{diese}{ancre}'
               genre = 'tree' if os.path.isdir(chemin) else 'blob'
               return f'https://github.com/{depot}/{genre}/main/{chemin}{diese}{ancre}'
 
-          texte = re.sub(r'(!?)\[([^\]]*)\]\(([^)\s]+)\)', lambda m: f'{m[1]}[{m[2]}]({adresse(m[3], m[1])})', texte)
-          texte = re.sub(r'(<img[^>]*src=")([^"]+)', lambda m: m[1] + adresse(m[2], True), texte)
-          open('wiki/Home.md', 'w', encoding='utf-8', newline='').write(texte)
+          for fichier, page in PAGES.items():
+              texte = open(fichier, encoding='utf-8-sig', newline='').read().replace('\r\n', '\n')
+              texte = re.sub(r'(!?)\[([^\]]*)\]\(([^)\s]+)\)', lambda m: f'{m[1]}[{m[2]}]({adresse(m[3], m[1])})', texte)
+              texte = re.sub(r'(<img[^>]*src=")([^"]+)', lambda m: m[1] + adresse(m[2], True), texte)
+              open(f'wiki/{page}.md', 'w', encoding='utf-8', newline='').write(texte)
           PY
           cd wiki
-          git add Home.md
+          git add Home.md Desinstallation.md
           if git diff --cached --quiet; then echo "Wiki deja a jour."; exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "Mise a jour depuis docs/DOCUMENTATION.md"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "Mise a jour depuis docs"
           git push -q
           echo "Wiki mis a jour."

@@ -321,6 +321,11 @@ Pour **InstallationPC** :
 - Reset d'InstallationPC impossible pendant une étape, ou si le programme est ouvert dans une autre session.
 - Déploiement par GPO : jusqu'à l'installation suivante ou au prochain redémarrage de Windows, la tâche de la GPO ne réinstalle pas le programme. Après un redémarrage sans installation, elle le réinstalle et note le PC comme déjà préparé.
 
+## Désinstallation
+Pour enlever complètement le programme d'un PC et ne garder que `InstallationPC.ps1` : [DESINSTALLATION.md](DESINSTALLATION.md). Cette page donne le script, la liste de tout ce qui est supprimé (tâches planifiées, dossiers, registre, raccourcis, profils) et les commandes à la main.
+
+Si une GPO déploie le programme, retirer d'abord le PC de la GPO, sinon elle le réinstalle.
+
 ## Identifiants
 - Demandés au premier lancement : mot de passe de l'administrateur local, puis domaine, utilisateur et mot de passe de l'administrateur du domaine.
 - Rien ne démarre après la saisie : décocher si besoin des étapes, puis cliquer sur **Démarrer** ou **Reprendre**.
