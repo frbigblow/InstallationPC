@@ -1,0 +1,2 @@
+Fichiers .reg utilises par les etapes. Copies sur chaque PC, dans InstallationPCData\registre.
+Ce depot est PUBLIC : pas de cle de licence ni d'information de l'entreprise.

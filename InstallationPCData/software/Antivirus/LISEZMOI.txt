@@ -1,0 +1,8 @@
+Poser ici l'installateur de votre antivirus : n'importe quel .exe ou .msi. Le plus recent est pris.
+
+- Garder son nom : il peut contenir la cle d'abonnement.
+- JAMAIS sur un depot public s'il contient une cle.
+- Un .msi s'installe sans clic. Un .exe s'ouvre et demande des clics, sauf si ses options silencieuses
+  sont dans reglages.json (Installateurs, Antivirus, Arguments).
+
+Utilise par InstallationPCData\scripts\phase3\010-logiciels-installateurs.ps1.

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="generateur-signature">
+<title>Générateur de signature Outlook</title>
+<style>
+:root{color-scheme:light;--fond:#eef1f4;--carte:#fff;--texte:#1d2430;--bord:#d3d9e0;--doux:#5b6675;--champ:#9aa5b3;--manque:#fff5f5;--note:#fff4d6;--action:#0f5f9e;--action2:#0b4a7c;--lien:#0f5f9e;--survol:#e8f1f9;--erreur:#b02020;--bon:#1c6b36;--mail:#fff}
+:root.sombre{color-scheme:dark;--fond:#16181c;--carte:#23262b;--texte:#eceff3;--bord:#3b4048;--doux:#a9b2bf;--champ:#6d7682;--manque:#4a2528;--note:#4a3c14;--action:#2b7cc0;--action2:#3a8fd6;--lien:#8ec3ea;--survol:#2f3a45;--erreur:#ff9a94;--bon:#7fd492;--mail:#1f1f1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 "Segoe UI",Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--carte);border-bottom:1px solid var(--bord);padding:16px 28px}
+h1{font-size:20px;margin:0}
+main{display:flex;gap:28px;padding:24px 28px;align-items:flex-start}
+form{flex:0 0 320px;background:var(--carte);border:1px solid var(--bord);border-radius:8px;padding:20px;position:sticky;top:20px}
+label{display:block;font-weight:600;font-size:13px;margin:0 0 14px}
+label small{font-weight:400;color:var(--doux)}
+input,select{display:block;width:100%;margin-top:4px;padding:8px 10px;font:15px "Segoe UI",Arial,sans-serif;color:var(--texte);background:var(--carte);border:1px solid var(--champ);border-radius:5px}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #8ec3ea;outline-offset:1px}
+input.manque{border-color:var(--erreur);background:var(--manque)}
+details{border-top:1px solid var(--bord);padding-top:14px}
+details+details{margin-top:2px}
+summary{cursor:pointer;font-weight:600;font-size:13px;margin-bottom:12px}
+#note{margin:0 0 14px;padding:8px 10px;font-size:13px;background:var(--note);border-radius:5px}
+#apercus{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:20px;align-items:start}
+section{background:var(--carte);border:1px solid var(--bord);border-radius:8px;min-width:0}
+.tete{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px 10px 20px;border-bottom:1px solid var(--bord)}
+h2{font-size:15px;margin:0}
+button{padding:8px 16px;font:600 14px "Segoe UI",Arial,sans-serif;color:#fff;background:var(--action);border:0;border-radius:5px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--action2)}
+button.ok,button.ok:hover{background:#1c7a3c}
+button.second{color:var(--lien);background:var(--carte);border:1px solid var(--lien);padding:7px 15px}
+button.second:hover{background:var(--survol)}
+button.second.ok,button.second.ok:hover{color:#fff;background:#1c7a3c;border-color:#1c7a3c}
+button:disabled{opacity:.6;cursor:default}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.case{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.case input{width:auto;margin:3px 0 0}
+[hidden]{display:none!important}
+.vue{background:var(--mail);border-radius:0 0 8px 8px;padding:20px;overflow-x:auto}
+#etat{margin:0 0 14px;font-size:13px;color:var(--erreur);font-weight:600}
+#etat.bon{color:var(--bon)}
+#etat:empty{display:none}
+@media(max-width:940px){main{flex-direction:column;padding:16px}form{position:static;flex:none;width:100%}#apercus{width:100%}}
+#mode{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:15px;color:#fff;background:#1d2430}
+#mode:hover{background:#38435a}
+.sombre #mode{color:#1d2430;background:#ffd166}
+.sombre #mode:hover{background:#ffe09a}
+#mode svg{width:20px;height:20px;fill:currentColor}
+#mode .soleil,.sombre #mode .lune{display:none}
+.sombre #mode .soleil{display:block}
+#aideOutlook p{margin:0;flex:1 1 380px}
+#aideOutlook a{color:var(--lien);background:var(--carte);border:1px solid var(--lien);border-radius:6px;padding:8px 14px;font-weight:600;text-decoration:none}
+#aideOutlook a:hover,#aideOutlook a:focus-visible{background:var(--survol)}
+#aideOutlook{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0;padding:12px 16px;font-size:15px;background:var(--note);border-radius:8px;grid-column:1/-1}
+#sobre{margin:14px 0 16px;padding:0;border:0}
+#sobre legend{padding:0;font-weight:600;font-size:13px}
+#sobre .case{margin:8px 0 0}
+#avisConfig{margin:0;color:var(--erreur);font-weight:600;grid-column:1/-1}
+#avisSombre{margin:0 0 -6px;font-size:13px;color:var(--doux);grid-column:1/-1}
+</style>
+</head>
+<body>
+<header><h1>Générateur de signature Outlook</h1>
+<button type="button" id="mode"><svg class="lune" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A9 9 0 0 1 9.5 3.5a9 9 0 1 0 11 11z"/></svg><svg class="soleil" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8L7 8.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4 7 15.6 8.4 17l-2.8 2.8zM15.6 7l2.8-2.8 1.4 1.4L17 8.4z"/></svg><span>Voir en mode sombre</span></button></header>
+<main>
+<form id="f" autocomplete="off" novalidate>
+  <label>Société<select id="societe"></select></label>
+  <label>Prénom<input id="prenom" placeholder="Prénom"></label>
+  <label>Nom<input id="nom" placeholder="NOM"></label>
+  <label>Intitulé du poste<input id="poste" placeholder="Intitulé du poste"></label>
+  <label>Téléphone <small>(vide : ligne retirée)</small><input id="tel" type="tel"></label>
+  <label>Portable <small>(vide : ligne retirée)</small><input id="port" type="tel"></label>
+  <label>Mail<input id="mail" type="email" placeholder="prenom.nom@exemple.fr"></label>
+  <label class="case" id="ligneDefaut" hidden><input type="checkbox" id="defaut" checked><span><b>Définir comme signature par défaut</b><br><small>Outlook classique, nouveaux mails et réponses</small></span></label>
+  <p id="etat" role="alert"></p>
+  <p id="note" hidden>L'adresse de cette société reste à compléter, dans le menu ci-dessous.</p>
+  <details><summary>Société, adresse et formule</summary>
+    <label>Formule de politesse<input id="formule"></label>
+    <label>Nom affiché<input id="affiche"></label>
+    <label>Rue<input id="rue"></label>
+    <label>Code postal et ville<input id="ville"></label>
+    <fieldset id="sobre"><legend>Mode sobre <small>(sans couleur)</small></legend>
+      <label class="case"><input type="checkbox" id="sobreNom"><span>Nom</span></label>
+      <label class="case"><input type="checkbox" id="sobreIntitules"><span>Intitulés (Tel, Port, Mail)</span></label>
+      <label class="case"><input type="checkbox" id="sobreSeparateurs"><span>Séparateurs (traits)</span></label>
+    </fieldset>
+  </details>
+  <details>
+    <summary>Intitulés</summary>
+    <label>Téléphone<input id="iTel" value="Tel"></label>
+    <label>Portable<input id="iPort" value="Port"></label>
+    <label>Mail<input id="iMail" value="Mail"></label>
+    <label id="ligneLien">Texte du lien<input id="iLien"></label>
+    <label>Adresse du lien<input id="iSite" type="url"></label>
+  </details>
+</form>
+<div id="apercus"><div id="aideOutlook"><p id="texteAide">Cliquez sur « Copier », puis collez dans les paramètres de signature d'Outlook.</p><a href="https://outlook.cloud.microsoft/mail/options/accounts-category/signatures-subcategory/RoamingSignatureOption" target="_blank" rel="noopener noreferrer">Ouvrir les signatures d'Outlook web / Store</a></div><p id="avisConfig" hidden></p><p id="avisSombre" hidden>Aperçu approché de la lecture dans un Outlook en mode sombre. La signature copiée ou ajoutée reste la même.</p></div>
+</main>
+<script>
+// Fichier de reglages, a cote de la page. Absent ou mal ecrit : la page marche avec ses propres valeurs et le dit.
+let erreurConfig = '';
+addEventListener('error', e => {
+  if (e.target.tagName === 'SCRIPT') erreurConfig = 'Le fichier de réglages « ' + e.target.getAttribute('src') + ' » n\'est pas à côté de la page : tous les modèles sont proposés.';
+  else if (typeof CONFIG === 'undefined') erreurConfig = 'Le fichier de réglages contient une erreur' + (e.lineno && /-config\.js$/.test(e.filename) ? ' vers la ligne ' + e.lineno : '') + ' (virgule, guillemet ou crochet oublié ?) : tous les modèles sont proposés.';
+}, true);
+</script>
+<script src="generateur-signature-exemple-config.js"></script>
+<script>
+'use strict';
+// Page d'exemple : societes, logos et adresses inventes. La vraie page s'appelle generateur-signature.html, jamais sur ce depot public.
+// Valeurs de base. Le nom, l'adresse et les modeles proposes se changent dans generateur-signature-exemple-config.js
+// choix : nom de la societe dans reglages.json d'InstallationPC, pour la choisir d'avance
+// ind : indicatif du pays, large : largeur du logo dans les formats 1, 2, 3 et 4
+const SOCIETES = [
+  {"id": "groupe", "nom": "Groupe Exemple", "choix": ["Holding"], "groupe": true, "accent": "#1D4ED8", "rue": "1 rue de l'Exemple", "ville": "00000 Ville (FRANCE)", "ind": "+33", "large": [0, 0, 0, 307]},
+  {"id": "societe-a", "nom": "Société A", "choix": ["Societe A"], "accent": "#C2410C", "titre": "#22262B", "rue": "2 rue de l'Exemple", "ville": "00000 Ville (FRANCE)", "ind": "+33", "large": [207, 207, 207, 166]},
+  {"id": "societe-b", "nom": "Société B", "choix": ["Societe B"], "accent": "#0F766E", "titre": "#22262B", "rue": "3 rue de l'Exemple", "ville": "00000 Ville (FRANCE)", "ind": "+33", "large": [207, 207, 207, 166]},
+  {"id": "societe-c", "nom": "Société C", "choix": ["Societe C"], "accent": "#6D28D9", "titre": "#22262B", "rue": "4 rue de l'Exemple", "ville": "00000 Ville (FRANCE)", "ind": "+33", "large": [206, 206, 206, 165]},
+  {"id": "societe-d", "nom": "Société D", "choix": ["Societe D"], "accent": "#B45309", "titre": "#22262B", "rue": "5 rue de l'Exemple", "ville": "00000 Ville (FRANCE)", "ind": "+33", "large": [208, 208, 208, 166]},
+  {"id": "societe-e", "nom": "Société E", "choix": ["Societe E"], "accent": "#BE185D", "titre": "#22262B", "rue": "6 rue de l'Exemple", "ville": "00000 Ville (FRANCE)", "ind": "+33", "large": [205, 205, 205, 164]},
+  {"id": "societe-f", "nom": "Société F", "choix": ["Societe F"], "accent": "#4D7C0F", "titre": "#22262B", "rue": "7 rue de l'Exemple", "ville": "00000 Ville (FRANCE)", "ind": "+33", "large": [205, 205, 205, 164]}
+];
+const IMAGES = {
+  "groupe": {"w": 615, "h": 128, "src": "data:image/png;base64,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"},
+  "societe-a": {"w": 414, "h": 128, "src": "data:image/png;base64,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"},
+  "societe-b": {"w": 414, "h": 128, "src": "data:image/png;base64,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"},
+  "societe-c": {"w": 413, "h": 128, "src": "data:image/png;base64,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"},
+  "societe-d": {"w": 417, "h": 128, "src": "data:image/png;base64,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"},
+  "societe-e": {"w": 410, "h": 128, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZoAAACACAMAAAAF4l8YAAAAwFBMVEX////+/v78/P38/Pz5+fn39/j19fXx8vLt7e7q6+vo6enm5ufj4+Tg4OHe39/Y2drV1dbP0NHHyMnDxMXAwcK3ubqvsLKnqauipKaanJ6UlpiRk5WNj5KIio2EhomChIeBhIZ9f4J4en11eHtzdXhxc3dwc3ZucXRrbXFmaW1laGthZGhfYmVZXGBSVVlOUlZLTlJITFBBRUk9QEU8QEQ6PkI1OT0wNDgtMTYsLzQpLTIlKS4kKC0jJywiJiu+GF3j40PZAAAEuUlEQVR42u2baXuiMBRGtdW6b7iCTjtKF6fauhXc2vr//9W0MyZACCC43ce+51OBmCfcU5JwE2IxAAAAAAAAAAAAAAAAAAAAAAAAAAApGzsIB0Ur8EPdC+xQ9gI7pMVADmExkENYDORQNgM3dM3ADVkxkEPZDNzQNQM3dM3ADV0zcEPXDNzQNQM3dM3ADV0zcAM1MAM3F2QGbuiagRuogRm4gRpwfDNBbq5qneHUXK/mxvi521Iy0kJl9WlkLt9X5rivVq4860pU289jc7VeGCNdLcehZh81Cc34dDJ7VIQyKXXmKGF25P4q90tHOaNbYpdeWeXiCYE7n2uMfMDPJYQsfjIzfm7Kk8AWx1tzV4mldu2qqvAsqeoeaiKqKc0DW5waSu/qNSdU1VzKio2hJpqalBHY4szEI0BGwVHVL3mpi1Kz2ZzOTSewxTcjzwjN0sFmoCaimgTrg+a/lEwykS039ZnQYp3fxqpbzSUyyp3VBQ6sYg3bMKTXC6lEptToGVATWU2V9U15a8yvdJe2Flf5XYxY/5W1xp4GK5azxpmHrG1WPgxWM/OPxgOr91oe69luQQ1Z/IRmPNyw/qzpHIDaGv97zDumlPWsvfDhJrE99cTNaIJ8HWoiqeltG1zyagx/aNZF+8xgITw2hXd24vfOsYEaXzX9bYMVr8Y8ykOustMv/49v2fE0CTWHUcP6oSePtlzzId/5XKXX7GH6383xXEEzBjWHUfOb3XcvJ08VsOsT4QKfCVT/9WfsaJG8ZDWbzQndWFPe9xetmnJdb7LLutf7kOaoZhiDmgOpya7tk/yPqd4syA2owg/r/HH7Pmqzo3YENU7+hFUT8POIxc+vxhrmOdN2XvK+WRdTzI63zp7rPQdq9laTM93tXXfT4gzusyZmRR1TNM9iULNHPkCRZZ7fyturPMsvzq75wP/qWwxq9klwlmTpSzOPp+b8amJXjbFnm3cca3SMNcfaj1Fpv66FRhdPNkO70Mnz4bYjJBVtsLCpaUV6rxlAzXF2MV0rTx/OJf3gbMC/0aWIbMDxN5jVPxz//7vm0N5+RA7tzHv/hs6Uy6N8OfBnZp7PrKbnzEXL12vS4npN8QPrNQdW09ArHrewDXF8x1XOvtcqp6JDTSS+ZmAj1f48tMQ3lJq178xvb0DeY2/A4MfuDTiAmu8Boteq5FNXyUJjwNcIeBrt3rajRskmMpVbK7UzjLuXD2w7arpvu+yogRofNRIeeJGb8W770G4PtA/t82afbIDr5xGL01WztC16eu/etPeEsfjd5auJnV/NypGm9NjzPHLteV5BzeHU1KU7yI2qs5T0S4G2+0uB4sCna4SasKmzWm8qium4m5vSdvy+5sHp2gz/fQ1pNbETv3Km65r+MjVX7wtj0tcUjy/Oymp//FXm+6s0zeertGSt8zyZf9c1ulcr8dCLAlADjj19RqzIukGooAaEdYNIQQ0I6waBghoQ1g3iRNYNwkTWDaIENSCsGwSJrBvEiKwbhIisG0SIrBsEiKwbxIesG4SHrBtEh6wcxIasG4SGrBtEhqwcxIWsHESFrBzEhKwdBISsHUSDrB8EAgAAAAAAAAAAAAAAAAAAAAAAAKDMX4mNX/g4uweOAAAAAElFTkSuQmCC"},
+  "societe-f": {"w": 410, "h": 128, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZoAAACACAMAAAAF4l8YAAAAwFBMVEX////+/v78/P38/Pz5+fn4+Pj29vf19fXz8/Pu7+/q6+vo6Onl5ebj5OTg4OHd3t/Y2dnU1NXMzc7FxsfBw8S8vb+ytLWsra+mqKqgoaOYmpyUlZiPkZSKjI+EhomChIeBhIZ9gIN6fH9NfA93eXxzdnlxc3dwc3ZucXRrbXFmaW1laGthZGhfYmVZXGBSVVlOUVVLTlJHS09AQ0g9QEU8QEQ6PkI1OT0wNDgtMTYsLzQpLTIlKS4kKC0jJywiJisiDq8JAAAEf0lEQVR42u2ca0OiQBRA1XRLbX2hmUK1ulq5aeIj8FX+/3+12yaPQRAlQ9JzPhVcaZizzgx3LhuLAQAAAAAAAAAAAAAAAAAAwInye5/QnREVg5wom8FNdM3gJrpmcIMazOAGNYAa1ABqUIMa1ABqUAOoQQ1qUIMa1JyMGzoWNbjBzJG4oVOj6oYujagcuvPbkigrvZG+mE809alRkzKuQcX6o6rPXuf6oFMvJTyvlSwrTwN9vphqaqtWjNO5nyEpa0uR8YPkiEnXx0KErnj4a8+EOK1RME71jYs7Dzi423DO4KfPx13YMTwSFIe+LY7XJmsRM/ls7VK5J5dLtVETkMLEt8Xpnutd9bOOS13P3MIGqAnGhebb4szQo4O0nHCpW/co1ATkxrfF56pnD40y/ldCTdAlgDEGTW6kTCqZLV63xo4Wt83bmDelbDJTurOGwK4VVrVNQ+2r3EUyU6g2tWNUE9IzTNkYmy6tOb/UmNlaXDbvQjXGr6w191SNsEtrnrm35qBEpeevZry5iffGdc/c+3q83Z3uGP41D5y7/CHF2cUf874imz8PzIHpwvquPZvTTXJ16NE0I4t/QWoflZrwHv6bqwYXvAIko2MWefvKYGocvlotm1+NA7+27pvvqCbExExn1WDJK+DBvcvrxuFnx+pslDpmNWEmzYxx6NHj/Jk55Yvfq8zC+DJ9DHNmruA6hpr9qPll3Hfr0j1VYJwfOk6YK4Hy//HM+G3645jVhJprtpa8r8+ydOF9vuX1PFR//+3K+K0XQ82e1GQX9kX+27Bdzbmu4JY1xwdNGU0hTAmgRuTPrmp8Ph4w/PBqrGneesRXbGNby7ESMykJT52eYagJriarr7d30Ug7V3AfU4o9Kyos0cywCmr2t3wuuWWeX4qrs2aW37m6Nif+/sYw1HzmqTPvlr7UL/nWHF5NLFEdeLaZueagat4fX5T+wtHovLhG/sIVGotnH35IcndqU1Pb8rlGFkR1UfM15U1n0uObuKW/ZTYgTzbg6yvPKm/Cv3+vHFrakUN7OYkc2oGLAntiyuXBfTvwNDPPB1bTFHPRZZ/9mtUeXP7tJPZrwjRTbRU9bmHVxfEtdzk7J7HLGaaa6+VSrefFA+ITilUb0A9SG9A9rtqAEIezDxPDVq30M51I5a665h6BmUazVdQ0/lfU3FqpnV7cZXthOWutKmoaL9tU1FAbsEGNC/dmyLZ1aLd7qkNbnn8mG7D28T2rCa+ixkvNzLYx4F29aR8JY/G7k1ATWh2ah5q5kM30qHlW12qe5yehJiQqrhXkmiPPvO2bAvnuhqERNTuSqjRHTjE36zUCa+/X3Li/X1O6F13rzUIMNcFJV+T280ifv061YUeWPN44K9Y76r+Y97fS5A1vpaXKytNw8n4ttV0vxXfeFEANAAAA/x/AdxaDnCibwU10zeAmumZwgxoIkHOmy1CDGtSgBlCDGkANalCDGkANagA1qEHN93RDh6EG2OU8Ejd0VlTd0FURlUM3AQAAAAAAAAAAAAAAAAAARJu/fBp8ISzgyDsAAAAASUVORK5CYII="},
+  "frise": {"w": 1288, "h": 80, "src": "data:image/png;base64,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"},
+  "fr": {"w": 42, "h": 28, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACoAAAAcAgMAAABqjsV4AAAACVBMVEX///8fPZnSLzpPNcuLAAAAHElEQVR42mMMZWD4vYGBYRUDwzcmBgQYZZPHBgDQuQPYfsQMMAAAAABJRU5ErkJggg=="},
+  "it": {"w": 42, "h": 28, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACoAAAAcAgMAAABqjsV4AAAACVBMVEX///8bikjSLzroq4NlAAAAHElEQVR42mMMZWD4vYGBYRUDwzcmBgQYZZPHBgDQuQPYfsQMMAAAAABJRU5ErkJggg=="},
+  "ro": {"w": 42, "h": 28, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACoAAAAcAgMAAABqjsV4AAAACVBMVEX1zy8fPZnSLzr0FREtAAAAHElEQVR42mMMZWD4vYGBYRUDwzcmBgQYZZPHBgDQuQPYfsQMMAAAAABJRU5ErkJggg=="}
+};
+// rempli par l'etape 070-signature d'InstallationPC quand elle ouvre la page : { societe, classique }
+const POSTE = /*POSTE*/null;
+const SITE = 'https://exemple.fr/', LIEN = 'Groupe Exemple';
+
+const reglages = typeof CONFIG === 'object' && CONFIG ? CONFIG : {};
+SOCIETES.forEach(s => {
+  const c = (reglages.societes || {})[s.id] || {}, ancien = s.nom;
+  ['nom', 'rue', 'ville'].forEach(x => { if (typeof c[x] === 'string') s[x] = c[x]; });
+  s.choix = [...(s.choix || []), ancien, s.nom];   // un nom change ici reste reconnu
+  s.modeles = Array.isArray(c.modeles) ? [1, 2, 3, 4].filter(n => c.modeles.map(Number).includes(n)) : [1, 2, 3, 4];
+});
+// Une societe sans modele n'est pas proposee
+if (SOCIETES.some(s => s.modeles.length)) SOCIETES.splice(0, SOCIETES.length, ...SOCIETES.filter(s => s.modeles.length));
+
+const $ = id => document.getElementById(id);
+const ech = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const T = 'cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"';
+const colle = (sep, ...x) => x.filter(Boolean).join(sep);
+const ligne = td => td ? `<tr>${td}</tr>` : '';
+
+// 0612345678 devient +33 (0)6 12 34 56 78 ; tout autre numero reste tel que tape
+function numero(brut, ind) {
+  const v = brut.trim(), n = v.replace(/[\s.\-]/g, '').replace(/^(\+33|0033)(\(0\))?0?/, '0');
+  if (/^0[1-9]\d{8}$/.test(n) && (ind === '+33' || /^(\+|00)33/.test(v)))
+    return '+33 (0)' + n[1] + ' ' + n.slice(2).match(/../g).join(' ');
+  return v;
+}
+const lienTel = n => 'tel:' + n.replace(/\(0\)/g, '').replace(/[^\d+]/g, '');
+
+function outils(d, police, taille, inter, texte) {
+  const F = `font-family:${police};`;
+  const P = `white-space:nowrap;font-size:${taille}px;line-height:${inter}px;color:${texte};`;
+  const td = (st, x, e) => x ? `<td ${e || ''} style="${F}${st}">${x}</td>` : '';
+  const a = (h, x, c) => `<a href="${h}" style="${F}font-size:${taille}px;color:${c || texte};text-decoration:none;"><span style="color:${c || texte};text-decoration:none;">${x}</span></a>`;
+  const img = (n, w, alt, st) => { const i = IMAGES[n]; return `<img src="${i.src}" width="${w}" height="${Math.round(w * i.h / i.w)}" alt="${ech(alt)}" style="${st || 'display:block;'}border:0;">`; };
+  const tel = d.tel && a(ech(lienTel(d.tel)), ech(d.tel)), port = d.port && a(ech(lienTel(d.port)), ech(d.port));
+  const mail = a('mailto:' + ech(d.mail), ech(d.mail));
+  const contact = (accent, ecart) => `<table ${T}>` + [[ech(d.iTel), tel], [ech(d.iPort), port], [ech(d.iMail), mail]].filter(l => l[1])
+    .map(l => '<tr>' + (d.iTel || d.iPort || d.iMail ? td(P + `color:${accent};font-weight:bold;padding-right:${ecart}px;`, l[0] || '&nbsp;') : '') + td(P, l[1]) + '</tr>').join('') + '</table>';
+  const politesse = (t, m) => d.formule ? `<p style="${F}font-size:${t}px;color:${texte};margin:0 0 ${m}px 0;">${ech(d.formule)}</p>` : '';
+  return { P, td, a, img, tel, port, mail, contact, politesse };
+}
+
+const GRIS = '#8c8c8c';   // traits du mode sobre
+function formatsSociete(s, d) {
+  const R = d.sobreSeparateurs ? GRIS : s.accent, B = d.sobreNom ? '#222222' : s.titre, o = outils(d, 'Arial,Helvetica,sans-serif', 13, 19, '#333333'), { P, td } = o;
+  const N = `font-size:18px;line-height:24px;font-weight:bold;color:${B};`, sep = ` <span style="color:${R};">|</span> `;
+  const logo = k => o.img(s.id, s.large[k], d.affiche || s.nom), qui = ech(d.prenom + ' ' + d.nom);
+  const soc = d.affiche && `<b>${ech(d.affiche)}</b>`, adr = colle(sep, ech(d.rue), ech(d.ville));
+  const site = d.iLien && (d.iSite ? o.a(ech(d.iSite), `<b>${ech(d.iLien)}</b>`, B) : `<b style="color:${B};">${ech(d.iLien)}</b>`), nom = ligne(td(N, qui));
+  const poste = pb => ligne(td(P + `padding-bottom:${pb}px;`, colle(sep, ech(d.poste), soc)));
+  const cot = o.contact(d.sobreIntitules ? '#333333' : s.accent, 12), P2 = P.replace('19px', '18px');
+  return [
+    `<table ${T}><tr><td valign="middle" style="padding-right:10px;border-right:2px solid ${R};">${logo(0)}</td><td valign="middle" style="padding-left:18px;"><table ${T}>${nom}${poste(8)}<tr><td>${cot}</td></tr>${ligne(td(P + 'padding-top:8px;', adr))}${ligne(td(P + (adr ? '' : 'padding-top:8px;'), site))}</table></td></tr></table>`,
+    `<table ${T}><tr><td colspan="2" style="padding-bottom:10px;border-bottom:2px solid ${R};">${logo(1)}</td></tr><tr><td colspan="2" style="padding-top:10px;"><table ${T}>${nom}${poste(8)}</table></td></tr><tr><td valign="top" style="padding-right:32px;">${cot}</td>${td(P, colle('<br>', ech(d.rue), ech(d.ville), site), 'valign="top"')}</tr></table>`,
+    `<table ${T}><tr><td style="padding-bottom:12px;">${logo(1)}</td></tr>${nom}${poste(10)}<tr><td style="border-top:2px solid ${R};padding-top:10px;">${cot}</td></tr>${ligne(td(P + 'padding-top:8px;', adr))}${ligne(td(P + (adr ? '' : 'padding-top:8px;'), site))}</table>`,
+    `<table ${T}><tr><td valign="middle" style="padding-right:8px;">${logo(3)}</td><td valign="middle"><table ${T}>${ligne(td('white-space:nowrap;font-size:15px;line-height:20px;color:#333333;', `<b style="color:${B};">${qui}</b>` + (d.poste ? sep + `<span style="font-size:13px;">${ech(d.poste)}</span>` : '')))}${ligne(td(P2, colle(sep, soc, site)))}${ligne(td(P2, adr))}${ligne(td(P2, colle(sep, d.tel && colle(' ', ech(d.iTel), o.tel), d.port && colle(' ', ech(d.iPort), o.port))))}${ligne(td(P2, o.mail))}</table></td></tr></table>`
+  ].map(x => o.politesse(14, 16) + x);
+}
+
+function formatsGroupe(s, d) {
+  const B = d.sobreSeparateurs ? GRIS : s.accent, o = outils(d, 'Calibri,Arial,Helvetica,sans-serif', 15, 20, '#222222'), { P, td, img } = o;
+  const sb = ` <span style="color:${B};">|</span> `, qui = ech(d.prenom + ' ' + d.nom), alt = 'Les sociétés du groupe Exemple';
+  const nom = (c, z) => ligne(td(`white-space:nowrap;font-size:${z}px;line-height:${z + 6}px;font-weight:bold;color:${c};`, qui));
+  const logo = k => img(s.id, s.large[k], 'GROUPE EXEMPLE');
+  const pile = img('groupe', 307, 'GROUPE EXEMPLE'), cote = pile;
+  const grp = d.affiche && (d.iSite ? o.a(ech(d.iSite), `<b>${ech(d.affiche)}</b>`) : `<b>${ech(d.affiche)}</b>`), adr = colle(sb, ech(d.rue), ech(d.ville)), cot = o.contact(d.sobreIntitules ? '#222222' : s.accent, 14);
+  const poste = pb => ligne(td(P + `padding-bottom:${pb}px;`, colle(sb, ech(d.poste), grp)));
+  const dr = (n, a) => img(n, Math.round(14 * IMAGES[n].w / IMAGES[n].h), a, 'vertical-align:middle;') + ' ', PS = P.replace('15px', '14px');
+  const pays = ligne(td(PS, dr('fr', 'France') + ['Société A', 'Société B', 'Société C', 'Société D'].join(sb))) + ligne(td(PS, dr('it', 'Italie') + 'Société E' + sb + dr('ro', 'Roumanie') + 'Société F'));
+  return [
+    `<table ${T}><tr><td valign="middle" style="padding-right:12px;border-right:2px solid ${B};">${pile}</td><td valign="middle" style="padding-left:14px;"><table ${T}>${nom('#111111', 15)}${poste(12)}${ligne(td(P, adr))}<tr><td>${cot}</td></tr></table></td></tr></table><table ${T}><tr><td style="font-size:12px;line-height:14px;">&nbsp;</td></tr>${pays}</table>`,
+    `<table ${T}><tr><td style="padding-bottom:10px;border-bottom:2px solid ${B};">${cote}</td></tr><tr><td style="padding-top:12px;"><table ${T}><tr><td valign="top" style="padding-right:32px;"><table ${T}>${nom(d.sobreNom ? '#111111' : s.accent, 19)}${ligne(td(P, ech(d.poste)))}${ligne(td(P, grp))}${ligne(td(P + 'padding-top:4px;', colle('<br>', ech(d.rue), ech(d.ville))))}</table></td><td valign="top" style="padding-top:5px;">${cot}</td></tr></table></td></tr><tr><td style="padding-top:12px;"><table ${T}>${pays}</table></td></tr></table>`,
+    `<table ${T}><tr><td style="padding-bottom:12px;">${pile}</td></tr>${nom('#111111', 19)}${poste(10)}<tr><td style="border-top:2px solid ${B};padding-top:10px;">${cot}</td></tr>${ligne(td(P + 'padding-top:6px;', adr))}</table>`,
+    `<table ${T}><tr><td><table ${T}><tr><td valign="middle" style="padding-right:12px;border-right:2px solid ${B};">${logo(3)}</td><td valign="middle" style="padding-left:18px;"><table ${T}>${nom('#111111', 19)}${poste(6)}<tr><td>${cot}</td></tr>${ligne(td(P + 'padding-top:4px;', adr))}</table></td></tr></table></td></tr><tr><td style="padding-top:16px;">${img('frise', 560, alt)}</td></tr></table>`
+  ].map(x => o.politesse(15, 14) + x);
+}
+
+// Outlook en mode sombre eclaircit les textes et les traits fonces, sans toucher aux images. Apercu seulement.
+function eclaircir(rgb) {
+  let [r, v, b] = rgb.match(/[\d.]+/g).map(x => x / 255);
+  const max = Math.max(r, v, b), min = Math.min(r, v, b), l = (max + min) / 2, e = max - min;
+  if (l > 0.6) return rgb;
+  const s = e ? e / (1 - Math.abs(2 * l - 1)) : 0;
+  const h = !e ? 0 : 60 * (max === r ? ((v - b) / e + 6) % 6 : max === v ? (b - r) / e + 2 : (r - v) / e + 4);
+  return `hsl(${h.toFixed(0)} ${(s * 100).toFixed(0)}% ${((1 - 0.85 * l) * 100).toFixed(0)}%)`;
+}
+function assombrir(vue) {
+  vue.querySelectorAll('[style]').forEach(x => {
+    if (x.style.color) x.style.color = eclaircir(x.style.color);
+    ['Top', 'Right', 'Bottom', 'Left'].forEach(c => { if (parseFloat(x.style[`border${c}Width`])) x.style[`border${c}Color`] = eclaircir(x.style[`border${c}Color`]); });
+  });
+}
+const sombre = () => document.documentElement.classList.contains('sombre');
+
+const TITRES = ['1. Logo à gauche', '2. Logo en haut', '3. Logo en haut, en colonne', '4. Compact'];
+const TITRES_GROUPE = ['1. Logo à gauche', '2. Logo en haut', '3. Logo en haut, en colonne', '4. Frise de logos'];
+let signatures = [];
+const societe = () => SOCIETES[$('societe').value];
+
+// exemple.fr devient https://exemple.fr ; seules les adresses web sont gardees
+function adresseSite(v) {
+  if (!v) return '';
+  return /^https?:\/\//i.test(v) ? v : 'https://' + v.replace(/^[a-z][a-z0-9+.-]*:(?!\d)\/*/i, '');
+}
+function donnees(exemple) {
+  const v = id => $(id).value.trim(), s = societe();
+  const ex = (id, t) => v(id) || (exemple ? t : '');
+  return { sobreNom: $('sobreNom').checked, sobreIntitules: $('sobreIntitules').checked, sobreSeparateurs: $('sobreSeparateurs').checked, formule: v('formule'), prenom: ex('prenom', 'Prénom'), nom: ex('nom', 'NOM').toLocaleUpperCase('fr'), poste: ex('poste', 'Intitulé du poste'),
+    tel: numero(v('tel'), s.ind), port: numero(v('port'), s.ind), mail: ex('mail', 'prenom.nom@exemple.fr'), affiche: v('affiche'), rue: v('rue'), ville: v('ville'),
+    iTel: v('iTel'), iPort: v('iPort'), iMail: v('iMail'), iLien: v('iLien'), iSite: adresseSite(v('iSite')) };
+}
+const composer = d => { const s = societe(); return (s.groupe ? formatsGroupe : formatsSociete)(s, d); };
+
+function dessiner() {
+  signatures = composer(donnees(true));
+  const t = societe().groupe ? TITRES_GROUPE : TITRES;
+  document.querySelectorAll('#apercus section').forEach((x, k) => {
+    x.hidden = !societe().modeles.includes(k + 1);
+    x.querySelector('h2').textContent = t[k];
+    x.querySelector('.vue').innerHTML = signatures[k];
+    if (sombre()) assombrir(x.querySelector('.vue'));
+  });
+  $('note').hidden = !!($('rue').value.trim() && $('ville').value.trim());
+}
+// Adresse du site de l'utilisateur dans l'AD, si elle est remplie ; sinon celle de la societe
+function adresse(s) {
+  const f = (POSTE && POSTE.fiche) || {}, net = v => String(v || '').trim().replace(/\s*[\r\n]+\s*/g, ', ');
+  if (!net(f.rue) || !net(f.ville)) return [s.rue, s.ville];
+  return [net(f.rue), colle(' ', net(f.cp), net(f.ville), f.pays && '(' + net(f.pays).toLocaleUpperCase('fr') + ')')];
+}
+function changerSociete() {
+  const s = societe();
+  $('affiche').value = s.nom; [$('rue').value, $('ville').value] = adresse(s);
+  $('ligneLien').hidden = !!s.groupe;   // le nom affiche du groupe sert deja de lien
+  dessiner();
+}
+
+function enTexte(d) {
+  return [d.formule, '', d.prenom + ' ' + d.nom, colle(' | ', d.poste, d.affiche), colle(' | ', d.rue, d.ville),
+    d.tel && colle(' ', d.iTel, d.tel), d.port && colle(' ', d.iPort, d.port), colle(' ', d.iMail, d.mail), d.iSite].filter((x, i) => x || i === 1).join('\r\n').trim();
+}
+function dire(texte, bon) { $('etat').textContent = texte; $('etat').classList.toggle('bon', !!bon); }
+// Faux, avec un message, s'il manque un champ obligatoire
+function complet() {
+  const vides = ['prenom', 'nom', 'poste', 'mail'].filter(id => !$(id).value.trim());
+  ['prenom', 'nom', 'poste', 'mail'].forEach(id => $(id).classList.toggle('manque', vides.includes(id)));
+  if (vides.length) { dire('Remplissez les champs en rouge.'); $(vides[0]).focus(); return false; }
+  dire('');
+  return true;
+}
+function reussi(bouton, texte) {
+  const avant = bouton.dataset.texte;
+  bouton.textContent = texte; bouton.classList.add('ok');
+  setTimeout(() => { bouton.textContent = avant; bouton.classList.remove('ok'); }, 2000);
+}
+// Outlook classique : la signature part vers InstallationPC, sur ce PC, qui cree les fichiers
+async function ajouter(k, bouton) {
+  if (!complet()) return;
+  const d = donnees(false), html = composer(d)[k].replace(/[^\x00-\x7f]/gu, c => '&#' + c.codePointAt(0) + ';');
+  bouton.disabled = true;
+  try {
+    const r = await fetch('signature', { method: 'POST', body: JSON.stringify({ nom: d.affiche || societe().nom, html, texte: enTexte(d), mail: d.mail, defaut: $('defaut').checked }) });
+    const rep = await r.json();
+    dire(rep.message, rep.ok);
+    if (rep.ok) reussi(bouton, 'Ajoutée');
+  } catch (e) { dire('La fenêtre « Ma signature » est fermée. Relancez l\'étape Signature mail dans « Configurer mon poste ».'); }
+  bouton.disabled = false;
+}
+async function copier(k, bouton) {
+  if (!complet()) return;
+  const d = donnees(false), html = composer(d)[k], texte = enTexte(d);
+  let fait = false;
+  // l'evenement "copy" met le HTML exact dans le presse-papiers, meme si la page est ouverte depuis un dossier
+  const poser = e => { e.preventDefault(); e.stopPropagation(); e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', texte); fait = true; };
+  document.addEventListener('copy', poser, true);
+  try { document.execCommand('copy'); } catch (e) { }
+  document.removeEventListener('copy', poser, true);
+  if (!fait) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([texte], { type: 'text/plain' }) })]);
+      fait = true;
+    } catch (e) { }
+  }
+  if (!fait) { dire('La copie a été refusée par le navigateur. Essayez avec Chrome ou Edge.'); return; }
+  reussi(bouton, 'Copié');
+  if (POSTE) fetch('copie', { method: 'POST' }).catch(() => { });
+}
+
+SOCIETES.forEach((s, i) => $('societe').add(new Option(s.liste || s.nom, i)));
+for (let k = 0; k < 4; k++) {
+  const x = document.createElement('section');
+  x.innerHTML = '<div class="tete"><h2></h2><div class="actions"><button type="button" class="ajouter" data-texte="Ajouter à Outlook classique" hidden>Ajouter à Outlook classique</button><button type="button" class="copier" data-texte="Copier">Copier</button></div></div><div class="vue"></div>';
+  x.querySelector('.copier').onclick = e => copier(k, e.currentTarget);
+  if (POSTE && POSTE.classique) {
+    const b = x.querySelector('.ajouter');
+    b.hidden = false; b.onclick = () => ajouter(k, b);
+    x.querySelector('.copier').classList.add('second');
+  }
+  // un clic dans l'apercu ne doit pas ouvrir les liens
+  x.querySelector('.vue').addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); });
+  $('apercus').append(x);
+}
+const regle = (nom, base) => typeof reglages[nom] === 'string' ? reglages[nom] : base;
+$('formule').value = regle('formule', 'Cordialement,'); $('iLien').value = regle('lien', LIEN); $('iSite').value = regle('site', SITE);
+// modeSobre : une valeur par partie, ou true / false pour les trois
+const ms = reglages.modeSobre;
+for (const [id, x] of [['sobreNom', 'nom'], ['sobreIntitules', 'intitules'], ['sobreSeparateurs', 'separateurs']]) $(id).checked = ms && typeof ms === 'object' ? ms[x] !== false : ms !== false;
+$('avisConfig').textContent = erreurConfig; $('avisConfig').hidden = !erreurConfig;
+if (POSTE) {
+  $('ligneDefaut').hidden = !POSTE.classique;
+  if (POSTE.classique) $('texteAide').innerHTML = '<b>« Ajouter à Outlook classique » ne marche que pour Outlook classique</b>, l\'application installée avec Office. Pour Outlook web ou l\'application Outlook du Microsoft Store, cliquez sur « Copier », puis collez dans les paramètres de signature.';
+  const champsFiche = ['prenom', 'nom', 'poste', 'mail', 'tel', 'port'];
+  for (const [id, valeur] of Object.entries(POSTE.fiche || {})) if (valeur && champsFiche.includes(id)) $(id).value = valeur;   // fiche AD de l'utilisateur
+  const i = SOCIETES.findIndex(s => s.choix.some(n => n.toLowerCase() === String(POSTE.societe).toLowerCase()));
+  if (i >= 0) $('societe').value = i;
+}
+$('mode').onclick = () => {
+  document.documentElement.classList.toggle('sombre');
+  $('mode').querySelector('span').textContent = sombre() ? 'Voir en mode clair' : 'Voir en mode sombre';
+  $('avisSombre').hidden = !sombre();
+  dessiner();
+};
+$('f').addEventListener('submit', e => e.preventDefault());
+$('f').addEventListener('input', e => { if (e.target.id === 'societe') return; e.target.classList.remove('manque'); if (!document.querySelector('.manque')) dire(''); dessiner(); });
+$('societe').addEventListener('change', changerSociete);
+changerSociete();
+</script>
+</body>
+</html>

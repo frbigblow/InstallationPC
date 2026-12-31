@@ -1,0 +1,18 @@
+Dossier software d'InstallationPC
+
+Logiciels utilises par les etapes. Le programme copie ce dossier sur chaque PC,
+dans InstallationPCData\software du dossier d'installation, au lancement et seulement si le depot a change.
+
+- Ce depot est PUBLIC : ne pas y mettre d'installateur prive ou sous licence.
+- Un fichier prive se pose dans ce dossier sur le PC, ou dans un dossier
+  InstallationPCData\software a cote de InstallationPC.ps1 sur la cle USB. Il n'est jamais efface ni remplace.
+- GitHub refuse un fichier de plus de 100 Mo (25 Mo depuis le site).
+
+A la racine de software : seulement des installateurs (.exe, .msi). Un outil va dans son sous-dossier.
+
+WUMT\winUpdateMiniTool.exe   ouvert par le bouton de l'etape Windows Update
+  Version 1.0.9839, non modifiee, de sergiye : https://github.com/sergiye/winUpdateMiniTool
+  Fournie avec l'accord de l'auteur. Usage commercial interdit sans son accord (voir sa licence).
+
+Antivirus\    installateur de votre antivirus, a poser a la main (voir son LISEZMOI.txt)
+TeamViewer\   installateur TeamViewer Host, a poser a la main (voir son LISEZMOI.txt)

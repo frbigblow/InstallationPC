@@ -1,0 +1,17 @@
+# Vrais reglages : jamais sur le depot
+/reglages.json
+
+# InstallationPCData : seules les ressources vont sur le depot, jamais les donnees d'un PC
+/InstallationPCData/*.*
+/InstallationPCData/journaux/
+/InstallationPCData/secrets/
+/InstallationPCData/reponses/
+/InstallationPCData/depot/
+/InstallationPCData/compte-rendu/
+/InstallationPCData/*/.base/
+
+# Generateur de signature : logos et adresses des societes, jamais sur le depot public
+/InstallationPCData/signature/*
+!/InstallationPCData/signature/LISEZMOI.txt
+!/InstallationPCData/signature/generateur-signature-exemple.html
+!/InstallationPCData/signature/generateur-signature-exemple-config.js

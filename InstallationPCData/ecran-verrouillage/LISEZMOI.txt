@@ -1,0 +1,4 @@
+Images de l'ecran de verrouillage, en 1920 x 1080 ou plus (jpg ou png).
+Image utilisee : Options de preparation du programme, sinon reglages.json, rubrique EcranVerrouillage.
+Pour changer d'image, donner un nouveau nom au fichier : Windows peut garder l'ancienne si le nom est le meme.
+verrouillage-modele.svg : dessin d'origine de verrouillage-modele.jpg, pour le modifier (Inkscape, Illustrator).

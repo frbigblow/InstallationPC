@@ -1,0 +1,2 @@
+Fichiers du menu Demarrer de Windows 11. Copies sur chaque PC, dans InstallationPCData\startmenu\windows11.
+Ce depot est PUBLIC : pas d'information de l'entreprise.

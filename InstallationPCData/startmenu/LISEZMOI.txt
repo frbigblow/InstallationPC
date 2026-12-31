@@ -1,0 +1,12 @@
+Modeles du menu Demarrer, donnes aux nouveaux utilisateurs par la phase 4.
+
+windows10\LayoutModification.xml   modele Windows 10
+windows11\start2.bin               modele Windows 11
+
+Pour les creer, une fois sur un PC Windows 10 et une fois sur un PC Windows 11 :
+1. Installer les logiciels a epingler, comme sur un PC prepare par InstallationPC.
+2. Arranger le menu Demarrer : epingles, groupes, dossiers.
+3. Double-cliquer sur windows10\Exporter-menu-w10.cmd ou windows11\Exporter-menu-w11.cmd, dans cette session, sans "Executer en tant qu'administrateur".
+4. Poser le fichier cree dans windows10 ou windows11, ici, sur la cle USB ou sur le PC a preparer.
+
+JAMAIS sur un depot public si le menu montre des logiciels internes.

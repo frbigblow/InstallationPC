@@ -1,0 +1,14 @@
+Dossier signature d'InstallationPC
+
+Page du generateur de signature mail, ouverte par l'etape 070-signature de "Configurer mon poste" :
+
+  generateur-signature.html                la vraie page, absente de ce depot
+  generateur-signature-config.js           ses reglages : modeles permis par societe, adresses, mode sobre
+  generateur-signature-exemple.html        page d'exemple : societes, logos et adresses inventes
+  generateur-signature-exemple-config.js   ses reglages
+
+- Ce depot est PUBLIC : ne pas y mettre la vraie page ni ses reglages, ils contiennent les logos et les adresses des societes.
+- Les poser tous les deux dans ce dossier sur le PC, ou dans un dossier InstallationPCData\signature
+  a cote de InstallationPC.ps1 sur la cle USB. Ils ne sont jamais effaces ni remplaces.
+- Sans la vraie page, l'etape ouvre la page d'exemple.
+- Documentation : docs/GENERATEUR-SIGNATURE.md

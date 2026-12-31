@@ -1,0 +1,217 @@
+﻿# Titre       : Fond d'ecran
+# Questions   : oui
+# Si erreur   : continuer
+# Delai       : 5
+# Nom         : Fond d'écran
+# Groupe      : Mon écran
+# Image       : fond-ecran
+# Bouton      : Choisir mon fond d'écran
+# Aide        : L'image de votre société, ou une photo de Windows qui change toute seule.
+#
+# Demande a l'utilisateur son fond d'ecran : celui de sa societe, choisie au premier ecran, ou "Windows a la une",
+# une photo de Microsoft qui change toute seule.
+# Un bouton ouvre aussi les parametres de fond d'ecran de Windows.
+# Rien n'est bloque : l'utilisateur peut changer son fond d'ecran ensuite, et le programme n'y revient pas tout seul.
+# Images des societes : reglages.json, rubrique Societes, et dossier InstallationPCData\fonds-ecran.
+
+. (Join-Path $PSScriptRoot '..\_commun.ps1')
+
+$Choix = @{ Fond = '' }
+$AvecUne = Test-Path -LiteralPath (Join-Path $env:SystemRoot 'Resources\Themes\spotlight.theme')   # absent : ce Windows n'a pas cette fonction
+$Societes = Get-Reglage 'Societes'
+$NomSociete = [string](Get-Valeur 'Societe')
+
+# Chemin de l'image de la societe, sinon celle par defaut, sinon texte vide
+function Get-ImageSociete {
+    $societe = $Societes.Liste | Where-Object { $NomSociete -and $_.Nom -eq $NomSociete } | Select-Object -First 1
+    foreach ($nom in @([string]$societe.FondEcran, [string]$Societes.FondEcran)) {
+        if (-not $nom) { continue }
+        $chemin = Join-Path (Get-DossierRessource 'fonds-ecran') $nom
+        if (Test-Path -LiteralPath $chemin -PathType Leaf) { return $chemin }
+    }
+    return ''
+}
+
+# Image montree pour Windows a la une : une de celles livrees avec Windows, sinon texte vide
+function Get-ImageUne {
+    $modeles = @('SystemApps\MicrosoftWindows.Client.CBS_*\DesktopSpotlight\Assets\Images\*.jpg', 'Web\Wallpaper\Spotlight\*.jpg') | ForEach-Object { Join-Path $env:SystemRoot $_ }
+    return [string](Get-Item -Path $modeles -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+}
+
+# Vrai si une strategie de Windows ou du domaine interdit Windows a la une sur le Bureau.
+# Windows met alors son image par defaut : le choix n'est donc pas propose.
+function Test-UneBloquee {
+    foreach ($strategie in @(
+        @('HKLM:', 'DisableCloudOptimizedContent'), @('HKCU:', 'DisableWindowsSpotlightFeatures'), @('HKCU:', 'DisableSpotlightCollectionOnDesktop')
+    )) {
+        $valeurs = Get-ItemProperty -LiteralPath "$($strategie[0])\Software\Policies\Microsoft\Windows\CloudContent" -ErrorAction SilentlyContinue
+        if ($valeurs.($strategie[1]) -eq 1) { Write-Detail "Windows a la une bloque par la strategie $($strategie[1])"; return $true }
+    }
+    return $false
+}
+
+# 020-debloat coupe ces deux contenus avec les pubs ; sans eux, la photo de Windows a la une ne changerait pas
+function Enable-ContenuUne {
+    $contenu = 'HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+    Set-Registre $contenu 'ContentDeliveryAllowed' 1
+    Set-Registre $contenu 'SubscribedContent-88000326Enabled' 1
+}
+
+function Get-EtatUne { return Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\DesktopSpotlight\Settings' -ErrorAction SilentlyContinue }
+function Get-FondActuel { return [string](Get-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop').Wallpaper }
+
+function Set-Fond([string]$Image) {
+    Set-Registre 'HKEY_CURRENT_USER\Control Panel\Desktop' 'WallpaperStyle' '10'   # remplir l'ecran
+    Set-Registre 'HKEY_CURRENT_USER\Control Panel\Desktop' 'TileWallpaper' '0'
+    $api = Add-Type -Name Fond -Namespace Ipc -PassThru -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool SystemParametersInfo(uint action, uint taille, string valeur, uint option);
+'@
+    if (-not $api::SystemParametersInfo(0x14, 0, $Image, 3)) { throw "Windows a refuse le fond d'ecran $Image" }   # 3 : garder le reglage et prevenir le Bureau
+}
+
+# Active Windows a la une par un theme, comme le font les Parametres : le registre seul ne suffit pas.
+function Enable-WindowsUne {
+    $avant = Get-FondActuel
+    Enable-ContenuUne
+
+    # Meme mode clair ou sombre qu'avant
+    $couleurs = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue
+    $modes = foreach ($nom in 'SystemUsesLightTheme', 'AppsUseLightTheme') { if ($couleurs.$nom -eq 0) { 'Dark' } else { 'Light' } }
+    $dossier = if ($Contexte.Donnees) { $Contexte.Donnees } else { $env:TEMP }
+    $theme = Join-Path $dossier 'windows-a-la-une.theme'
+    $lignes = @(
+        '[Theme]', 'DisplayName=Windows a la une', ''
+        '[Control Panel\Desktop]', 'Wallpaper=%SystemRoot%\web\wallpaper\spotlight\img50.jpg', 'TileWallpaper=0', 'WallpaperStyle=10', 'WindowsSpotlight=1', ''
+        '[VisualStyles]', 'Path=%SystemRoot%\resources\themes\Aero\Aero.msstyles', 'ColorStyle=NormalColor', 'Size=NormalSize', 'AutoColorization=0', "SystemMode=$($modes[0])", "AppMode=$($modes[1])", ''
+        '[MasterThemeSelector]', 'MTSM=RJSPBS'
+    )
+    [System.IO.File]::WriteAllLines($theme, $lignes, [System.Text.Encoding]::Unicode)
+    try {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace Ipc {
+    [ComImport, Guid("0646EBBE-C1B7-4045-8FD0-FFD65D3FC792"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IThemeManager {
+        [return: MarshalAs(UnmanagedType.IUnknown)] object GetCurrentTheme();
+        void ApplyTheme([MarshalAs(UnmanagedType.BStr)] string chemin);
+    }
+    [ComImport, Guid("C04B329E-5823-4415-9C93-BA44688947B0")] class ThemeManager { }
+    public static class Theme { public static void Appliquer(string chemin) { ((IThemeManager)new ThemeManager()).ApplyTheme(chemin); } }
+}
+'@
+        [Ipc.Theme]::Appliquer($theme)
+    } catch {
+        Write-Detail "Theme applique en l'ouvrant, a cause de : $($_.Exception.Message)"
+        Start-Process -FilePath $theme   # ouvre aussi les Parametres
+    }
+    # Le theme est applique. Windows le confirme en general en une seconde ; ne pas faire attendre l'utilisateur au-dela de 5 s.
+    # Le chemin de l'image ne prouve rien : apres un premier telechargement, elle n'est plus dans un dossier "spotlight".
+    for ($i = 0; $i -lt 10; $i++) {
+        $reglage = Get-EtatUne
+        if ($reglage.EnabledState -eq 1) { return $true }
+        Start-Sleep -Milliseconds 500
+    }
+    $fond = Get-FondActuel
+    Write-Detail "Pas confirme par Windows. Etat : $($reglage.EnabledState), raison : $($reglage.SpotlightDisabledReason), image : $fond"
+    if ($fond -notlike '*\Web\Wallpaper\Windows\*') { return $true }
+    if ($avant -and (Test-Path -LiteralPath $avant)) { Set-Fond $avant }   # refuse : Windows a mis son image par defaut, remettre celle d'avant
+    return $false
+}
+
+Invoke-Etape -Questions {
+    $options = @()
+    $image = Get-ImageSociete
+    if ($image) { $options += @{ Fond = 'societe'; Texte = $(if ($NomSociete) { "Celui de $NomSociete" } else { 'Celui de l''entreprise' }); Image = $image } }
+    $bloquee = $AvecUne -and (Test-UneBloquee)
+    if ($AvecUne -and -not $bloquee) { $options += @{ Fond = 'une'; Texte = 'Windows a la une : une photo qui change toute seule'; Image = Get-ImageUne } }
+    if ($options.Count -eq 0) { Save-Reponse @{ Fond = '' }; return }
+    $Choix.Options = $options
+    $Choix.Note = 'Vous pourrez changer votre fond d''ecran a tout moment, dans les parametres de Windows.'
+    if ($bloquee) { $Choix.Note = 'Windows a la une n''est pas propose : une strategie le bloque sur ce PC. ' + $Choix.Note }
+    Show-FenetreEtape 'Mon fond d''ecran' 'Quel fond d''ecran voulez-vous ?' 0xE771 @(
+        @{ Texte = 'Choisir'; Icone = 0xE73E; Action = {
+            $Choix.Fond = ($Choix.Boutons | Where-Object { $_.Checked } | Select-Object -First 1).Tag
+            $FenetreEtape.Close()
+        } }
+        @{ Texte = 'Terminer'; Icone = 0xE8FB; Action = { $Choix.Fond = 'parametres'; $FenetreEtape.Close() } }   # visible apres l'ouverture des Parametres
+    ) -Contenu {
+        param($fenetre, $px, $y)
+        $Choix.Boutons = @()
+        $x = 12
+        foreach ($option in $Choix.Options) {
+            $bouton = New-Object System.Windows.Forms.RadioButton
+            $bouton.Text = $option.Texte
+            $bouton.UseMnemonic = $false
+            $bouton.Tag = $option.Fond
+            $bouton.Checked = $Choix.Boutons.Count -eq 0
+            $bouton.SetBounds((& $px $x), $y, (& $px 352), (& $px 24))
+            $apercu = New-Object System.Windows.Forms.PictureBox
+            $apercu.SizeMode = 'Zoom'
+            $apercu.BackColor = Get-Couleur 'Panneau'
+            $apercu.ImageLocation = $option.Image   # vide : pas d'apercu
+            $apercu.Tag = $bouton
+            $apercu.Add_Click({ $this.Tag.Checked = $true })
+            $apercu.SetBounds((& $px $x), ($bouton.Bottom + (& $px 6)), (& $px 352), (& $px 198))
+            $fenetre.Controls.AddRange(@($bouton, $apercu))
+            $Choix.Boutons += $bouton
+            $x += 364
+        }
+        $note = New-Object System.Windows.Forms.Label
+        $note.Text = $Choix.Note
+        $Choix.Label = $note
+        $note.ForeColor = Get-Couleur 'ignoree'
+        $note.SetBounds((& $px 12), ($apercu.Bottom + (& $px 12)), (& $px ($x - 24)), (& $px 52))
+        $parametres = New-Object System.Windows.Forms.Button
+        $parametres.Text = 'Ouvrir les parametres de fond d''ecran'
+        $parametres.FlatStyle = 'Flat'
+        $parametres.BackColor = Get-Couleur 'Bouton'
+        $parametres.FlatAppearance.MouseOverBackColor = Get-Couleur 'Survol'
+        $parametres.Image = New-ImageIcone 0xE713 (& $px 20)
+        $parametres.TextImageRelation = 'ImageBeforeText'
+        $parametres.Add_Click({
+            Start-Process 'ms-settings:personalization-background'
+            $FenetreEtape.TopMost = $false   # laisser voir les Parametres
+            $FenetreEtape.Controls['Terminer'].Visible = $true
+            $Choix.Label.Text = 'Fond d''ecran choisi dans les parametres : cliquez sur Terminer. Sinon, cliquez sur Choisir pour prendre l''image cochee ici.'
+        })
+        $fenetre.Controls.AddRange(@($note, $parametres))
+        $Choix.Largeur = & $px ([math]::Max($x, 396))
+        # Deux images : a droite de Choisir et Terminer. Une seule : au-dessus.
+        $suite = $note.Bottom + (& $px 4)
+        $parametres.SetBounds((& $px 12), $suite, (& $px 292), (& $px 36))
+        if ($Choix.Options.Count -gt 1) { $parametres.Left = $Choix.Largeur - $parametres.Width - (& $px 12) } else { $suite = $parametres.Bottom + (& $px 12) }
+        $fenetre.Add_Load({   # plus large que le bouton, pour les apercus
+            $droite = $this.Right
+            $this.ClientSize = New-Object System.Drawing.Size($Choix.Largeur, $this.ClientSize.Height)
+            $this.Left = $droite - $this.Width
+            $this.Controls['Terminer'].Visible = $false
+        })
+        return $suite
+    } | Out-Null
+    if ($Choix.Fond) { Save-Reponse @{ Fond = $Choix.Fond } }
+} -Valide {
+    param($Reponse)
+    return [bool]$Reponse.PSObject.Properties['Fond']
+} -Action {
+    param($Reponse)
+    if (-not $Reponse.Fond) { Exit-Ignoree 'Aucune image dans InstallationPCData\fonds-ecran pour reglages.json, rubrique Societes.' }
+    if ($Reponse.Fond -eq 'parametres') {
+        if ((Get-EtatUne).EnabledState -eq 1) { Enable-ContenuUne }
+        Write-Succes 'Fond d''ecran choisi dans les parametres de Windows'
+        return
+    }
+    if ($Reponse.Fond -eq 'une') {
+        if (Test-UneBloquee) { Exit-Avertissement 'Une strategie de Windows ou du domaine bloque Windows a la une : le fond d''ecran n''a pas change.' }
+        if (-not (Enable-WindowsUne)) { Exit-Avertissement 'Windows a refuse Windows a la une et a mis son image par defaut : le fond d''ecran d''avant a ete remis. Details dans le journal.' }
+        Write-Succes 'Fond d''ecran : Windows a la une'
+        return
+    }
+    $image = Get-ImageSociete
+    if (-not $image) { Exit-Avertissement 'Image introuvable dans InstallationPCData\fonds-ecran : le fond d''ecran n''a pas change.' }
+    $strategie = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\System' -ErrorAction SilentlyContinue
+    if ($strategie.Wallpaper) { Exit-Avertissement 'Le fond d''ecran est impose par une strategie du domaine : il n''a pas change.' }
+
+    Set-Fond $image
+    Write-Succes "Fond d'ecran : $(Split-Path -Leaf $image)"
+}

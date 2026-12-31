@@ -1,0 +1,6 @@
+Poser ici l'installateur personnalise de TeamViewer Host (TeamViewer_Host_Setup.exe).
+
+- A telecharger depuis la page de votre module personnalise : le lien du fichier change a chaque fois.
+- JAMAIS sur un depot public.
+
+Utilise par InstallationPCData\scripts\phase3\010-logiciels-installateurs.ps1, qui ouvre son installation : il faut cliquer dedans.
