@@ -4,7 +4,7 @@
   # --- Properties ---
   Title       : InstallationPC
   Description : Preparation des PC par phases, avec reprise.
-  Version     : 1.22.0					# File and product version (1 to 4 numbers)
+  Version     : 1.23.0					# File and product version (1 to 4 numbers)
   Product     :							# Product name (empty = Title)
   Author      :	frbigblow				# fills Company and Copyright when they are empty
   Company     :							# Publisher / company
@@ -81,7 +81,7 @@ if ($Silencieux) {
 
 # Identity (keep $Version in sync with the GitHub release tags)
 $AppName     = 'InstallationPC'           # program file name, window titles, release asset name
-$Version     = '1.22.0'                   # x.y.z
+$Version     = '1.23.0'                   # x.y.z
 $Author      = 'frbigblow'
 $GithubOwner = 'frbigblow'
 $GithubRepo  = 'InstallationPC'
@@ -354,6 +354,20 @@ $BuiltinLang['fr'] = @'
   "arreter_confirmer": "Arrêter l'étape en cours ? Son script sera tué.",
   "arreter_confirmer_utilisateur": "Arrêter cette étape ? Vous pourrez la refaire plus tard.",
   "fermer_confirmer": "Une étape est en cours. L'arrêter et fermer ?",
+  "reset_bouton": "Reset complet",
+  "reset_titre": "RESET COMPLET DU PROGRAMME",
+  "reset_recherche": "Recherche d'une mise à jour...",
+  "reset_ouvert": "Le programme est aussi ouvert ailleurs sur ce PC : autre session, « Configurer mon poste » ou mise à jour en cours. Fermez-le, puis recommencez. Rien n'a été effacé.",
+  "reset_maj": "La version {0} est disponible, ce PC a la {1}.\n\nL'installer avant le reset ? Le programme repartira alors avec la version {0}.",
+  "reset_maj_oui": "Installer la {0}",
+  "reset_maj_non": "Garder la {0}",
+  "reset_maj_echec": "Impossible de rechercher une mise à jour : {0}\n\nContinuer le reset avec la version actuelle ?",
+  "reset_maj_ratee": "La mise à jour a échoué, le reset est annulé et rien n'a été effacé : {0}",
+  "reset_texte": "Le programme sera remis à neuf sur ce PC, puis sa fenêtre d'installation s'ouvrira (version {0}).\n\nSeront effacés : le dossier InstallationPCData en entier (avancement, réponses, journaux, compte rendu, identifiants, options), les tâches planifiées et les raccourcis.\n\nCE QUI A DÉJÀ ÉTÉ FAIT SUR LE PC N'EST PAS ANNULÉ : nom, comptes, domaine, logiciels et réglages de Windows restent.",
+  "reset_perso": "Ces fichiers ajoutés ou modifiés sur ce PC seront perdus. Pour les garder, copiez-les ailleurs avant :",
+  "reset_perso_suite": "... et {0} autres",
+  "reset_impossible": "Le reset n'a pas pu commencer, rien n'a été effacé. Un fichier ou une fenêtre de l'Explorateur est peut-être ouvert dans InstallationPCData.\n\n{0}",
+  "reset_partiel": "Le reset est fait, mais ceci n'a pas pu être effacé :",
   "options_titre": "Options de préparation",
   "opt_reprise": "Reprendre à l'ouverture de session",
   "opt_redemarrage": "Redémarrer après un compte à rebours",
@@ -1576,7 +1590,7 @@ function Show-Updates {
 
 # ---------------------------------------------------------------- Settings
 function Show-Settings {
-    $form = New-BaseForm "$AppName - $(T 'settings_title')" 440 308
+    $form = New-BaseForm "$AppName - $(T 'settings_title')" 440 354
     $ui = @{ Reopen = $false }
 
     # Zone 1: language and theme
@@ -1610,12 +1624,15 @@ function Show-Settings {
     $tip.SetToolTip($refresh, (T 'refresh'))
 
     # Zone 2: big buttons (add your own sub-windows here)
-    $zone = New-Zone $form 12 104 416 68
+    $zone = New-Zone $form 12 104 416 114
     [void](New-Btn $zone (T 'options_titre') 12 12 192 44 { Show-OptionsPreparation })
     [void](New-Btn $zone (T 'open_folder') 212 12 192 44 { Open-ProgramFolder })
+    $reset = New-Btn $zone (T 'reset_bouton') 12 66 392 36 { Invoke-ResetComplet }
+    $reset.ForeColor = $script:Pal.Warning
+    $reset.FlatAppearance.BorderColor = $script:Pal.Warning
 
     # Zone 3: options
-    $zone = New-Zone $form 12 182 416 68
+    $zone = New-Zone $form 12 228 416 68
     $rows = @(
         @{ Key = 'StartMenuShortcut'; Text = T 'opt_startmenu' }
         @{ Key = 'MinToTray'; Text = T 'opt_tray' }
@@ -1640,9 +1657,9 @@ function Show-Settings {
     }
 
     # Zone 4: footer
-    [void](New-Label $form "$AppName v$Version" 12 271 204 -Muted)
-    [void](New-Btn $form (T 'updates') 220 266 108 30 { Show-Updates })
-    [void](New-CloseBtn $form $form 332 266)
+    [void](New-Label $form "$AppName v$Version" 12 317 204 -Muted)
+    [void](New-Btn $form (T 'updates') 220 312 108 30 { Show-Updates })
+    [void](New-CloseBtn $form $form 332 312)
 
     Show-Dialog $form
     $tip.Dispose()
@@ -1814,6 +1831,7 @@ $CodesRedemarrage  = @(3010, 1641)  # etape reussie, redemarrage necessaire (cod
 
 $StatutsFinis = @('ok', 'avertissement', 'ignoree', 'forcee')   # forcee = marquee faite sans execution
 $IdControle    = 'controle-final'   # scripts\controle-final.ps1, lance apres la derniere etape de la phase 4
+$CleReset     = 'ResetComplet'     # sous $CleRegistre, cle volatile : PC remis a zero, en attente d'une nouvelle installation
 $ClePending   = 'SOFTWARE\InstallationPC\RedemarrageRequis'   # cle volatile : Windows l'efface au redemarrage
 $Utf8Bom      = New-Object System.Text.UTF8Encoding($true)
 
@@ -4155,6 +4173,170 @@ function Reset-Preparation {
     } catch { [void](Show-Msg (T 'action_failed' $_.Exception.Message) -Warn) }
 }
 
+# ---------------------------------------------------------------- Reset complet
+# Bouton des Parametres : enleve du PC tout ce que le programme y a mis pour lui-meme, puis rouvre la fenetre d'installation.
+# Seul InstallationPC.ps1 reste, dans son dossier. Ce que les etapes ont fait a Windows n'est pas annule.
+
+# Autre copie ouverte sur ce PC : autre session, "Configurer mon poste", ou mise a jour en compte systeme
+function Test-OuvertAilleurs {
+    return [bool]@(Get-CimInstance Win32_Process -Filter "ProcessId <> $PID" -ErrorAction Stop | Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf($SelfPath, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and
+        @('powershell.exe', 'pwsh.exe', [System.IO.Path]::GetFileName($SelfPath)) -contains $_.Name })
+}
+
+# Derniere release si elle est plus recente que ce programme, sinon $null
+function Get-ReleasePlusRecente {
+    $client = New-HttpClient 15
+    try { $release = (Wait-Task ($client.GetStringAsync("$ApiUrl/releases/latest")) (T 'reset_recherche')) | ConvertFrom-Json }
+    finally { $client.Dispose() }
+    $derniere = ConvertTo-Version $release.tag_name
+    if (-not $derniere) { throw "Etiquette illisible : $($release.tag_name)" }
+    if ($derniere -gt (ConvertTo-Version $Version)) { return $release }
+    return $null
+}
+
+# Remplace InstallationPC.ps1 par cette release, sans relancer le programme (Install-Update le relance)
+function Save-Release($Release) {
+    $nouveau = "$SelfPath.new"
+    $nom = $AppName + [System.IO.Path]::GetExtension($SelfPath)
+    $client = New-HttpClient 120
+    try {
+        $adresses = foreach ($fichier in $nom, "$nom.sha256") {
+            $adresse = Get-AssetUrl $Release $fichier
+            if (-not $adresse) { throw (T 'upd_no_asset' $fichier) }
+            $adresse
+        }
+        [System.IO.File]::WriteAllBytes($nouveau, (Wait-Task ($client.GetByteArrayAsync($adresses[0])) (T 'upd_downloading')))
+        $somme = Wait-Task ($client.GetStringAsync($adresses[1])) (T 'upd_downloading')
+        if ($somme -notmatch '\b[0-9A-Fa-f]{64}\b' -or $Matches[0] -ne (Get-Sha256 $nouveau)) { throw (T 'upd_bad_hash') }
+        Test-Download $nouveau
+        if ($IsExe) {   # un exe ouvert ne se remplace pas, mais se renomme
+            Remove-Item -LiteralPath "$SelfPath.bak" -Force -ErrorAction SilentlyContinue
+            [System.IO.File]::Move($SelfPath, "$SelfPath.bak")
+            [System.IO.File]::Move($nouveau, $SelfPath)
+        } else { [System.IO.File]::Replace($nouveau, $SelfPath, "$SelfPath.bak") }
+    } finally {
+        $client.Dispose()
+        Remove-Item -LiteralPath $nouveau -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# Fichiers que le depot ne rendra pas : poses a la main sur ce PC, ou modifies depuis leur telechargement
+function Get-FichiersPerso {
+    $connus = (Read-SuiviDepot).Ressources
+    foreach ($fichier in @(Get-FichiersRessources $script:DataDir)) {
+        if (-not $connus[$fichier.Nom] -or $connus[$fichier.Nom] -ne (Get-Sha256 $fichier.Chemin)) { Join-Path $DataFolderName $fichier.Nom }
+    }
+    $programme = Get-DossierProgramme
+    foreach ($fichier in @(Get-FichiersRelatifs (Join-Path $programme 'softwares'))) { Join-Path 'softwares' $fichier.Nom }
+    if (Test-Path -LiteralPath (Join-Path $programme 'reglages.json')) { 'reglages.json' }
+}
+
+function Invoke-ResetComplet {
+    if ($IsIse -or -not (Test-ModificationPossible)) { return }
+    try {
+        if (Test-OuvertAilleurs) { [void](Show-Msg (T 'reset_ouvert') -Warn); return }
+
+        $release = $null
+        try { $release = Get-ReleasePlusRecente }
+        catch { if (-not (Show-Msg (T 'reset_maj_echec' $_.Exception.GetBaseException().Message) -YesNo -Warn)) { return } }
+        $version = $Version
+        if ($release) {
+            $nouvelle = "$(ConvertTo-Version $release.tag_name)"
+            $choix = Show-ChoixTriple (T 'reset_bouton') (T 'reset_maj' $nouvelle, $Version) (T 'reset_maj_oui' $nouvelle) (T 'reset_maj_non' $Version)
+            if ($choix -eq 2) { return }
+            if ($choix -eq 0) { $version = $nouvelle } else { $release = $null }
+        }
+
+        $texte = T 'reset_texte' $version
+        $perso = @(Get-FichiersPerso)
+        if ($perso) {
+            $liste = @($perso | Select-Object -First 8 | ForEach-Object { "- $_" })
+            if ($perso.Count -gt 8) { $liste += T 'reset_perso_suite' ($perso.Count - 8) }
+            $texte += "`r`n`r`n" + (T 'reset_perso') + "`r`n" + ($liste -join "`r`n")
+        }
+        if ((Show-Danger (T 'reset_titre') $texte @(T 'reset_bouton')) -ne 0) { return }
+
+        if ($release) {
+            try { Save-Release $release }
+            catch { [void](Show-Msg (T 'reset_maj_ratee' $_.Exception.GetBaseException().Message) -Warn); return }
+        }
+        if ((Test-OuvertAilleurs) -or -not (Lock-Machine)) { [void](Show-Msg (T 'reset_ouvert') -Warn); return }
+        $echecs = @(Clear-Poste)
+    } catch {   # avant Clear-Poste, ou dossier de donnees utilise : rien n'est efface
+        Unlock-Machine
+        [void](Show-Msg (T 'reset_impossible' $_.Exception.GetBaseException().Message) -Warn)
+        return
+    }
+    Unlock-Machine
+    if ($echecs) { [void](Show-Msg ((T 'reset_partiel') + "`r`n`r`n" + ($echecs -join "`r`n")) -Warn) }
+    Start-App -Path $SelfPath
+    Stop-App
+}
+
+# Efface tout ce que le programme a mis sur le PC pour lui-meme. Retourne ce qui n'a pas pu etre efface.
+# Leve une erreur, sans avoir rien change, si le dossier de donnees est utilise.
+function Clear-Poste {
+    $script:Secrets = @()
+    # Renommer d'abord : echoue si un fichier est ouvert, et plus rien ne peut lire un etat a moitie efface
+    $ancien = "$($script:DataDir).efface-$((Get-Date).ToString('yyyyMMdd-HHmmss'))"
+    [System.IO.Directory]::Move($script:DataDir, $ancien)
+    $script:CanSave = $false   # a partir d'ici, ni Write-Journal ni Save-Config : ils recreeraient le dossier
+
+    $programme = Get-DossierProgramme
+    $actions = @(
+        {   # Registre. La cle volatile d'abord : sans elle, la GPO reinstallerait le programme pendant que la fenetre d'installation attend
+            $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64')
+            try {
+                $cle = $base.CreateSubKey($CleRegistre)
+                $cle.CreateSubKey($CleReset, [Microsoft.Win32.RegistryKeyPermissionCheck]::Default, [Microsoft.Win32.RegistryOptions]::Volatile).Dispose()
+                foreach ($nom in $cle.GetValueNames()) { $cle.DeleteValue($nom, $false) }
+                foreach ($nom in $cle.GetSubKeyNames()) { if ($nom -ne $CleReset) { $cle.DeleteSubKeyTree($nom, $false) } }
+                $cle.Dispose()
+            } finally { $base.Dispose() }
+        }
+        {   # Taches planifiees et leur dossier
+            $service = New-Object -ComObject Schedule.Service
+            $service.Connect()
+            try { $dossier = $service.GetFolder($DossierTaches) } catch { return }   # deja absent
+            foreach ($tache in @($dossier.GetTasks(1))) { $dossier.DeleteTask($tache.Name, 0) }
+            $service.GetFolder('\').DeleteFolder($DossierTaches.TrimStart('\'), 0)
+        }
+        {   # Ouverture automatique de session preparee par la phase 1, pas encore utilisee : son mot de passe est dans Windows
+            if ([int]$script:Etat.Phase -gt 2 -or (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon').AutoAdminLogon -ne '1') { return }
+            $etape = Join-Path $ancien 'scripts\phase2\010-fin-connexion-auto.ps1'
+            if (-not (Test-Path -LiteralPath $etape)) { return }
+            $sortie = @(& $PowerShellExe -NoProfile -ExecutionPolicy Bypass -File $etape 2>&1)
+            if ($LASTEXITCODE -ne 0) { throw "010-fin-connexion-auto : $($sortie -join ' ')" }
+        }
+    )
+    # Raccourcis, dont celui du profil Default pose par la phase 4, et fichiers a cote du programme
+    $default = [string](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList' -ErrorAction SilentlyContinue).Default
+    $menu = [Environment]::GetFolderPath('CommonPrograms')
+    $chemins = @(
+        (Get-CheminRaccourci), "$menu\$StartMenuName.lnk", "$menu\$NomLienUtilisateur"
+        "$programme\$AppName.lnk", "$programme\$NomLienUtilisateur", "$programme\reglages.json", "$programme\softwares", "$SelfPath.bak"
+        "$env:LOCALAPPDATA\InstallationPC"   # "Configurer mon poste" de ce compte. Les autres comptes gardent leur avancement.
+        $ancien
+    )
+    if ($default) { $chemins += "$default\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\$NomLienUtilisateur" }
+
+    foreach ($action in $actions) { try { $null = & $action } catch { $_.Exception.GetBaseException().Message } }
+    foreach ($chemin in $chemins) {
+        try { if (Test-Path -LiteralPath $chemin) { Remove-Item -LiteralPath $chemin -Recurse -Force -ErrorAction Stop } }
+        catch { "$chemin : $($_.Exception.GetBaseException().Message)" }
+    }
+}
+
+# Vrai entre un reset complet et l'installation suivante, ou le prochain redemarrage de Windows
+function Test-ResetEnAttente {
+    $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64')
+    try {
+        $cle = $base.OpenSubKey("$CleRegistre\$CleReset")
+        if ($cle) { $cle.Dispose(); return $true }
+        return $false
+    } finally { $base.Dispose() }
+}
+
 # ---------------------------------------------------------------- Installation sur le poste
 function Get-DossierProgramme { (Split-Path -Parent $SelfPath).TrimEnd('\') }
 function Test-Prepare([string]$Dossier) {
@@ -4183,6 +4365,7 @@ function Save-DossierInstalle([string]$Dossier) {
     try {
         $cle = $base.CreateSubKey($CleRegistre)
         $cle.SetValue('Dossier', $Dossier)
+        $cle.DeleteSubKey($CleReset, $false)   # le PC n'attend plus d'installation
         $cle.Dispose()
     } finally { $base.Dispose() }
 }
@@ -5861,7 +6044,7 @@ if ($Silencieux) {
                 Write-Journal 'OK' (T 'log_silencieux_ok' $Version)
                 Save-SuiviDeploiement 'OK'
             }
-        } elseif (-not $installe) {
+        } elseif (-not $installe -and -not (Test-ResetEnAttente)) {   # reset complet : la fenetre d'installation est ouverte
             Set-DataDir (Get-DossierProgramme)   # seulement lu
             Import-Resources
             Import-Config

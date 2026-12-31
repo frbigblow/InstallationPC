@@ -300,6 +300,19 @@ Ces actions affichent un avertissement rouge avec une case à cocher.
 - Abandonner **n'annule pas** ce qui a déjà été fait sur le PC.
 - Après un abandon, le programme reste ouvert. Cliquer sur **Reprendre**, tout de suite ou après l'avoir relancé à la main. Il propose de **reprendre** au début de l'étape interrompue ou en erreur, ou de **repartir de zéro** (une copie datée de l'avancement est gardée). Les identifiants sont redemandés s'ils servent encore, et le raccourci et la tâche planifiée sont remis.
 
+## Reset complet
+**Paramètres** > **Reset complet** remet le programme à neuf sur le PC, puis rouvre sa fenêtre d'installation.
+
+1. Il cherche une mise à jour et propose de l'installer avant : le reset repart alors avec la nouvelle version.
+2. Un avertissement rouge dit ce qui sera effacé, et liste les fichiers ajoutés ou modifiés à la main dans `InstallationPCData` (installateurs, `.reg`...) ainsi que `reglages.json` à côté du programme : ils seraient perdus.
+3. Sont effacés : `InstallationPCData` en entier, le dossier **InstallationPC** du Planificateur de tâches, les raccourcis (Bureau public, menu Démarrer, dossier du programme, démarrage du profil Default), la clé `HKLM\SOFTWARE\InstallationPC`, l'ouverture automatique de session si elle attendait encore, et l'avancement de « Configurer mon poste » du compte qui fait le reset.
+4. Seul `InstallationPC.ps1` reste dans son dossier, et s'ouvre sur la fenêtre d'installation. Si on la ferme, relancer ce fichier.
+
+- Ce que les étapes ont fait à Windows n'est pas annulé : nom, comptes, domaine, logiciels, réglages.
+- Les autres comptes du PC gardent leur avancement dans « Configurer mon poste ».
+- Impossible pendant une étape, ou si le programme est ouvert dans une autre session.
+- Déploiement par GPO : jusqu'à l'installation suivante ou au prochain redémarrage de Windows, la tâche de la GPO ne réinstalle pas le programme. Après un redémarrage sans installation, elle le réinstalle et note le PC comme déjà préparé.
+
 ## Identifiants
 - Demandés au premier lancement : mot de passe de l'administrateur local, puis domaine, utilisateur et mot de passe de l'administrateur du domaine.
 - Rien ne démarre après la saisie : décocher si besoin des étapes, puis cliquer sur **Démarrer** ou **Reprendre**.
