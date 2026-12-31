@@ -1,0 +1,13 @@
+name: Test temporaire
+on: { push: { branches: [test-reset] } }
+permissions: { contents: read }
+jobs:
+  t:
+    continue-on-error: true   # jamais d'echec : lire le journal
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+      - shell: cmd
+        continue-on-error: true
+        timeout-minutes: 14
+        run: powershell -NoProfile -STA -ExecutionPolicy Bypass -File t\reset.ps1 & exit /b 0
