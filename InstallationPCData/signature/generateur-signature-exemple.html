@@ -50,15 +50,17 @@ button:disabled{opacity:.6;cursor:default}
 #mode svg{width:20px;height:20px;fill:currentColor}
 #mode .soleil,.sombre #mode .lune{display:none}
 .sombre #mode .soleil{display:block}
-#aideOutlook{padding:14px 18px;font-size:15px;background:var(--note);border-radius:8px;grid-column:1/-1}
-#aideOutlook .haut{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 18px}
+#aideOutlook{display:grid;gap:10px;font-size:15px;grid-column:1/-1}
 #aideOutlook a{color:#fff;background:var(--action);border-radius:5px;padding:9px 16px;font-weight:600;text-decoration:none}
 #aideOutlook a:hover{background:var(--action2)}
 #aideOutlook a:focus-visible{outline:3px solid #8ec3ea;outline-offset:1px}
-#avisClassique{margin:0 0 12px}
-#aideOutlook details{border:0;padding:0;margin:10px 0 0}
-#aideOutlook summary{margin:0;font-size:14px}
-.tuto{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;margin-top:12px}
+#avisClassique{margin:0 0 14px}
+#aideOutlook details{border:0;padding:0 18px;margin:0;background:var(--note);border-radius:8px}
+#aideOutlook details[open]{padding-bottom:16px}
+#aideOutlook summary{margin:0;padding:13px 0;font-size:15px}
+#aideOutlook .ouvrir{margin:16px 0 4px}
+#aideOutlook .ouvrir a{display:inline-block}
+.tuto{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-start}
 .tuto ol{flex:1 1 380px;margin:0;padding:0;list-style:none;display:grid;gap:8px}
 .tuto li{display:flex;gap:10px;align-items:flex-start}
 .tuto i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#b3470b;color:#fff;font:700 13px/1 "Segoe UI",Arial,sans-serif}
@@ -69,6 +71,13 @@ button:disabled{opacity:.6;cursor:default}
 .maquette .zone{border-top:0;height:58px}
 .maquette .coche{margin-top:7px}
 .maquette .coche:before{content:"\2713";flex:none;width:15px;height:15px;border-radius:3px;background:#0f6cbd;color:#fff;font:700 11px/15px Arial;text-align:center}
+.maquette .deux{align-items:stretch;gap:14px}
+.maquette .liste{flex:1;align-items:flex-start;color:#1d2430}
+.maquette .droite{flex:1.2;display:block}
+.maquette .droite div{margin-bottom:4px}
+.maquette .droite .champ{padding:3px 8px}
+.maquette .nouveau{margin:8px 0}
+.maquette .nouveau span{border:1px solid #8a94a3;border-radius:4px;padding:3px 12px}
 .maquette .bas{justify-content:flex-end;margin-top:8px}
 .maquette .bas span{padding:5px 12px;border-radius:4px;background:#0f6cbd;color:#fff;font-weight:600}
 #sobre{margin:14px 0 16px;padding:0;border:0}
@@ -91,7 +100,7 @@ button:disabled{opacity:.6;cursor:default}
   <label>Portable <small>(vide : ligne retirée)</small><input id="port" type="tel"></label>
   <label>Mail<input id="mail" type="email" placeholder="prenom.nom@exemple.fr"></label>
   <label class="case"><input type="checkbox" id="classique"><span><b>J'utilise Outlook classique</b><br><small>Affiche le bouton « Ajouter à Outlook classique »</small></span></label>
-  <p id="sansEtape" hidden>Ce bouton ne marche que si la page est ouverte par <b>Configurer mon poste</b>, étape Signature mail. Ici, cliquez sur « Copier », puis dans Outlook classique : Fichier, Options, Courrier, Signatures, et collez.</p>
+  <p id="sansEtape" hidden>Ce bouton ne marche que si la page est ouverte par <b>Configurer mon poste</b>, étape Signature mail. Ici, suivez le tuto d'Outlook classique.</p>
   <label class="case" id="ligneDefaut" hidden><input type="checkbox" id="defaut" checked><span><b>Définir comme signature par défaut</b><br><small>Outlook classique, nouveaux mails et réponses</small></span></label>
   <p id="etat" role="alert"></p>
   <p id="note" hidden>L'adresse de cette société reste à compléter, dans le menu ci-dessous.</p>
@@ -116,9 +125,7 @@ button:disabled{opacity:.6;cursor:default}
   </details>
 </form>
 <div id="apercus"><div id="aideOutlook">
-<p id="avisClassique" hidden><b>« Ajouter à Outlook classique » ne marche que pour Outlook classique</b>, l'application installée avec Office. Pour Outlook web ou l'application du Microsoft Store, suivez le tuto.</p>
-<div class="haut"><b>Outlook web ou application Outlook du Microsoft Store</b><a href="https://outlook.cloud.microsoft/mail/options/accounts-category/signatures-subcategory/RoamingSignatureOption" target="_blank" rel="noopener noreferrer">Ouvrir la signature Outlook web</a></div>
-<details id="tuto" open><summary>Comment faire ?</summary><div class="tuto">
+<details id="tutoWeb" name="tuto"><summary>Outlook web ou application Outlook du Microsoft Store</summary><div class="tuto">
 <ol>
 <li><i>1</i><span>Ici, cliquez sur <b>Copier</b> au-dessus de la signature choisie.</span></li>
 <li><i>2</i><span>Cliquez sur <b>Ouvrir la signature Outlook web</b> et connectez-vous si Outlook le demande.</span></li>
@@ -128,6 +135,19 @@ button:disabled{opacity:.6;cursor:default}
 <li><i>6</i><span>Laissez les deux cases « par défaut » cochées, puis cliquez sur <b>Enregistrer</b>.</span></li>
 </ol>
 <div class="maquette" aria-hidden="true"><b>Modifier la signature</b><div class="champ"><i>4</i>Ajoutez un nom de signature</div><div class="champ zone"><i>5</i>Ctrl + V</div><div class="coche">Définir les valeurs par défaut des nouveaux messages</div><div class="coche">Définir la valeur par défaut des réponses et des transferts</div><div class="bas"><i>6</i><span>Enregistrer</span></div></div>
+
+</div><p class="ouvrir"><a href="https://outlook.cloud.microsoft/mail/options/accounts-category/signatures-subcategory/RoamingSignatureOption" target="_blank" rel="noopener noreferrer">Ouvrir la signature Outlook web</a></p></details>
+<details id="tutoClassique" name="tuto"><summary>Outlook classique, l'application installée avec Office</summary>
+<p id="avisClassique" hidden>Le plus simple : cliquez sur <b>Ajouter à Outlook classique</b> au-dessus de la signature choisie. Ce bouton ne marche que pour Outlook classique. Pour la créer à la main :</p><div class="tuto">
+<ol>
+<li><i>1</i><span>Ici, cliquez sur <b>Copier</b> au-dessus de la signature choisie.</span></li>
+<li><i>2</i><span>Dans Outlook, ouvrez <b>Fichier</b>, <b>Options</b>, <b>Courrier</b>, puis cliquez sur <b>Signatures</b>.</span></li>
+<li><i>3</i><span>Cliquez sur <b>Nouveau</b>, donnez un nom, puis <b>OK</b>.</span></li>
+<li><i>4</i><span>Cliquez dans la grande zone en bas et collez avec <b>Ctrl + V</b>.</span></li>
+<li><i>5</i><span>À droite, choisissez cette signature pour les <b>nouveaux messages</b> et les <b>réponses/transferts</b>.</span></li>
+<li><i>6</i><span>Cliquez sur <b>OK</b>.</span></li>
+</ol>
+<div class="maquette" aria-hidden="true"><b>Signatures et thème</b><div class="deux"><div class="champ liste">Ma signature</div><div class="droite"><div><i>5</i>Nouveaux messages</div><div class="champ">Ma signature</div><div>Réponses/transferts</div><div class="champ">Ma signature</div></div></div><div class="nouveau"><i>3</i><span>Nouveau</span></div><div class="champ">Modifier la signature</div><div class="champ zone"><i>4</i>Ctrl + V</div><div class="bas"><i>6</i><span>OK</span></div></div>
 </div></details></div><p id="avisConfig" hidden></p><p id="avisSombre" hidden>Aperçu approché de la lecture dans un Outlook en mode sombre. La signature copiée ou ajoutée reste la même.</p></div>
 </main>
 <script>
@@ -386,7 +406,8 @@ function afficherClassique() {
   document.querySelectorAll('.copier').forEach(b => b.classList.toggle('second', c && !!POSTE));
   $('ligneDefaut').hidden = $('avisClassique').hidden = !c || !POSTE;
   $('sansEtape').hidden = !c || !!POSTE;
-  $('tuto').open = !c || !POSTE;
+  $(c ? 'tutoWeb' : 'tutoClassique').open = false;
+  $(c ? 'tutoClassique' : 'tutoWeb').open = true;
 }
 $('classique').addEventListener('change', afficherClassique);
 afficherClassique();

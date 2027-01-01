@@ -18,8 +18,8 @@ L'étape [`070-signature`](scripts/utilisateur-070-signature.md) ouvre la vraie 
 ## Utiliser la page
 
 1. Choisir la société et remplir les champs. Un téléphone vide retire sa ligne.
-2. Cliquer sur **Copier** au-dessus du modèle voulu, puis suivre le tuto en haut de la page. **Ouvrir la signature Outlook web** ouvre la bonne page d'Outlook, valable aussi pour l'application du Microsoft Store.
-3. Pour Outlook classique, cocher **J'utilise Outlook classique** : le bouton **Ajouter à Outlook classique** apparaît. Il ne marche que si la page est ouverte par l'étape ; sinon il est grisé, et la page explique comment coller la signature à la main.
+2. Cliquer sur **Copier** au-dessus du modèle voulu, puis suivre le tuto de son Outlook, dans l'un des deux menus déroulants en haut de la page : **Outlook web ou application du Microsoft Store**, avec un bouton qui ouvre la bonne page d'Outlook, ou **Outlook classique**.
+3. Pour ne pas la créer à la main dans Outlook classique, cocher **J'utilise Outlook classique** : le bouton **Ajouter à Outlook classique** apparaît. Il ne marche que si la page est ouverte par l'étape ; sinon il est grisé, et il reste le tuto.
 
 | Option | Où | Effet |
 |---|---|---|
