@@ -12,24 +12,33 @@
 # une photo de Microsoft qui change toute seule.
 # Un bouton ouvre aussi les parametres de fond d'ecran de Windows.
 # Rien n'est bloque : l'utilisateur peut changer son fond d'ecran ensuite, et le programme n'y revient pas tout seul.
-# Images des societes : reglages.json, rubrique Societes, et dossier InstallationPCData\fonds-ecran.
+# Un menu deroulant, ouvert sur sa societe, montre aussi les fonds des autres societes.
+# Images des societes : reglages.json, rubrique Societes (FondEcran, et AutresFonds s'il y en a plusieurs), dossier InstallationPCData\fonds-ecran.
 
 . (Join-Path $PSScriptRoot '..\_commun.ps1')
 
-$Choix = @{ Fond = '' }
+$Choix = @{ Fond = ''; Image = ''; Apercus = @{} }
 $AvecUne = Test-Path -LiteralPath (Join-Path $env:SystemRoot 'Resources\Themes\spotlight.theme')   # absent : ce Windows n'a pas cette fonction
 $Societes = Get-Reglage 'Societes'
 $NomSociete = [string](Get-Valeur 'Societe')
 
-# Chemin de l'image de la societe, sinon celle par defaut, sinon texte vide
-function Get-ImageSociete {
-    $societe = $Societes.Liste | Where-Object { $NomSociete -and $_.Nom -eq $NomSociete } | Select-Object -First 1
-    foreach ($nom in @([string]$societe.FondEcran, [string]$Societes.FondEcran)) {
-        if (-not $nom) { continue }
-        $chemin = Join-Path (Get-DossierRessource 'fonds-ecran') $nom
-        if (Test-Path -LiteralPath $chemin -PathType Leaf) { return $chemin }
+# Chemins des images qui existent, sans doublon
+function Get-Images([object[]]$Noms) {
+    $dossier = Get-DossierRessource 'fonds-ecran'
+    return @($Noms | Where-Object { $_ } | Select-Object -Unique | ForEach-Object { Join-Path $dossier $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+}
+
+# Societes qui ont des images : Nom, Images. La societe de l'utilisateur vient en premier, avec l'image par defaut si elle n'en a pas.
+function Get-FondsSocietes {
+    $sienne = @{ Nom = $(if ($NomSociete) { $NomSociete } else { 'Mon entreprise' }); Images = @() }
+    $autres = @()
+    foreach ($societe in @($Societes.Liste | Where-Object { $_.Nom })) {
+        $images = @(Get-Images (@($societe.FondEcran) + @($societe.AutresFonds)))
+        if ($societe.Nom -eq $NomSociete) { $sienne.Images = $images }
+        elseif ($images.Count) { $autres += @{ Nom = [string]$societe.Nom; Images = $images } }
     }
-    return ''
+    if (-not $sienne.Images.Count) { $sienne.Images = @(Get-Images @($Societes.FondEcran)) }
+    return @(@($sienne) + $autres | Where-Object { $_.Images.Count })
 }
 
 # Image montree pour Windows a la une : une de celles livrees avec Windows, sinon texte vide
@@ -67,6 +76,66 @@ function Set-Fond([string]$Image) {
 [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool SystemParametersInfo(uint action, uint taille, string valeur, uint option);
 '@
     if (-not $api::SystemParametersInfo(0x14, 0, $Image, 3)) { throw "Windows a refuse le fond d'ecran $Image" }   # 3 : garder le reglage et prevenir le Bureau
+}
+
+# Image reduite a la taille de l'apercu : les originales, en 4K, prendraient 30 Mo de memoire chacune
+function Get-Apercu([string]$Chemin, [int]$Largeur, [int]$Hauteur) {
+    if (-not $Chemin) { return $null }
+    if ($Choix.Apercus.ContainsKey($Chemin)) { return $Choix.Apercus[$Chemin] }
+    $petite = $null
+    try {
+        $grande = [System.Drawing.Image]::FromFile($Chemin)
+        try {
+            $rapport = [math]::Min($Largeur / $grande.Width, $Hauteur / $grande.Height)
+            $petite = New-Object System.Drawing.Bitmap(([math]::Max(1, [int]($grande.Width * $rapport))), ([math]::Max(1, [int]($grande.Height * $rapport))))
+            $dessin = [System.Drawing.Graphics]::FromImage($petite)
+            $dessin.InterpolationMode = 'HighQualityBicubic'
+            $dessin.DrawImage($grande, 0, 0, $petite.Width, $petite.Height)
+            $dessin.Dispose()
+        } finally { $grande.Dispose() }
+    } catch { Write-Detail "Apercu impossible : $Chemin. $($_.Exception.Message)" }
+    $Choix.Apercus[$Chemin] = $petite
+    return $petite
+}
+
+# Montre les fonds de la societe choisie dans le menu, puis Windows a la une. Trois par ligne.
+function Show-Fonds {
+    $px = $Choix.Px
+    $panneau = $Choix.Panneau
+    $garderUne = @($Choix.Boutons | Where-Object { $_.Checked -and $_.Tag.Fond -eq 'une' }).Count -gt 0
+    $options = @()
+    if ($Choix.Groupes.Count) {
+        $images = $Choix.Groupes[$Choix.Groupe].Images
+        for ($i = 0; $i -lt $images.Count; $i++) {
+            $options += @{ Fond = 'societe'; Image = $images[$i]; Texte = $(if ($images.Count -gt 1) { "Fond $($i + 1)" } else { 'Fond de la societe' }) }
+        }
+    }
+    if ($Choix.Une) { $options += @{ Fond = 'une'; Image = Get-ImageUne; Texte = 'Windows a la une : photo qui change' } }
+    $panneau.SuspendLayout()
+    $panneau.AutoScrollPosition = New-Object System.Drawing.Point(0, 0)
+    foreach ($ancien in @($panneau.Controls)) { $ancien.Dispose() }   # les apercus restent en memoire pour la suite
+    $Choix.Boutons = @()
+    for ($i = 0; $i -lt $options.Count; $i++) {
+        $x = & $px (242 * ($i % 3))
+        $y = & $px (170 * [math]::Floor($i / 3))
+        $bouton = New-Object System.Windows.Forms.RadioButton
+        $bouton.Text = $options[$i].Texte
+        $bouton.Tag = $options[$i]
+        $bouton.SetBounds($x, $y, (& $px 232), (& $px 24))
+        $apercu = New-Object System.Windows.Forms.PictureBox
+        $apercu.SizeMode = 'CenterImage'
+        $apercu.BackColor = Get-Couleur 'Panneau'
+        $apercu.Image = Get-Apercu $options[$i].Image (& $px 232) (& $px 131)
+        $apercu.Tag = $bouton
+        $apercu.Add_Click({ $this.Tag.Checked = $true })
+        $apercu.SetBounds($x, ($y + (& $px 28)), (& $px 232), (& $px 131))
+        $panneau.Controls.AddRange(@($bouton, $apercu))
+        $Choix.Boutons += $bouton
+    }
+    $coche = $Choix.Boutons | Where-Object { $garderUne -and $_.Tag.Fond -eq 'une' } | Select-Object -First 1
+    if (-not $coche) { $coche = $Choix.Boutons[0] }
+    $coche.Checked = $true
+    $panneau.ResumeLayout()
 }
 
 # Active Windows a la une par un theme, comme le font les Parametres : le registre seul ne suffit pas.
@@ -120,48 +189,56 @@ namespace Ipc {
 }
 
 Invoke-Etape -Questions {
-    $options = @()
-    $image = Get-ImageSociete
-    if ($image) { $options += @{ Fond = 'societe'; Texte = $(if ($NomSociete) { "Celui de $NomSociete" } else { 'Celui de l''entreprise' }); Image = $image } }
+    $Choix.Groupes = @(Get-FondsSocietes)
+    $Choix.Groupe = 0
     $bloquee = $AvecUne -and (Test-UneBloquee)
-    if ($AvecUne -and -not $bloquee) { $options += @{ Fond = 'une'; Texte = 'Windows a la une : une photo qui change toute seule'; Image = Get-ImageUne } }
-    if ($options.Count -eq 0) { Save-Reponse @{ Fond = '' }; return }
-    $Choix.Options = $options
+    $Choix.Une = $AvecUne -and -not $bloquee
+    if (-not $Choix.Groupes.Count -and -not $Choix.Une) { Save-Reponse @{ Fond = '' }; return }
     $Choix.Note = 'Vous pourrez changer votre fond d''ecran a tout moment, dans les parametres de Windows.'
     if ($bloquee) { $Choix.Note = 'Windows a la une n''est pas propose : une strategie le bloque sur ce PC. ' + $Choix.Note }
     Show-FenetreEtape 'Mon fond d''ecran' 'Quel fond d''ecran voulez-vous ?' 0xE771 @(
         @{ Texte = 'Choisir'; Icone = 0xE73E; Action = {
-            $Choix.Fond = ($Choix.Boutons | Where-Object { $_.Checked } | Select-Object -First 1).Tag
+            $option = ($Choix.Boutons | Where-Object { $_.Checked } | Select-Object -First 1).Tag
+            $Choix.Fond = $option.Fond
+            if ($option.Fond -eq 'societe') { $Choix.Image = Split-Path -Leaf $option.Image }
             $FenetreEtape.Close()
         } }
         @{ Texte = 'Terminer'; Icone = 0xE8FB; Action = { $Choix.Fond = 'parametres'; $FenetreEtape.Close() } }   # visible apres l'ouverture des Parametres
     ) -Contenu {
         param($fenetre, $px, $y)
+        $Choix.Px = $px
         $Choix.Boutons = @()
-        $x = 12
-        foreach ($option in $Choix.Options) {
-            $bouton = New-Object System.Windows.Forms.RadioButton
-            $bouton.Text = $option.Texte
-            $bouton.UseMnemonic = $false
-            $bouton.Tag = $option.Fond
-            $bouton.Checked = $Choix.Boutons.Count -eq 0
-            $bouton.SetBounds((& $px $x), $y, (& $px 352), (& $px 24))
-            $apercu = New-Object System.Windows.Forms.PictureBox
-            $apercu.SizeMode = 'Zoom'
-            $apercu.BackColor = Get-Couleur 'Panneau'
-            $apercu.ImageLocation = $option.Image   # vide : pas d'apercu
-            $apercu.Tag = $bouton
-            $apercu.Add_Click({ $this.Tag.Checked = $true })
-            $apercu.SetBounds((& $px $x), ($bouton.Bottom + (& $px 6)), (& $px 352), (& $px 198))
-            $fenetre.Controls.AddRange(@($bouton, $apercu))
-            $Choix.Boutons += $bouton
-            $x += 364
+        if ($Choix.Groupes.Count -gt 1) {
+            $titre = New-Object System.Windows.Forms.Label
+            $titre.Text = 'Fonds d''ecran de :'
+            $titre.SetBounds((& $px 12), ($y + (& $px 4)), (& $px 110), (& $px 20))
+            $menu = New-Object System.Windows.Forms.ComboBox
+            $menu.AccessibleName = 'Societe'
+            $menu.DropDownStyle = 'DropDownList'
+            $menu.FlatStyle = 'Flat'
+            $menu.BackColor = Get-Couleur 'Bouton'
+            $menu.ForeColor = Get-Couleur 'Texte'
+            $menu.MaxDropDownItems = 20
+            $menu.SetBounds((& $px 126), $y, (& $px 358), (& $px 24))
+            foreach ($groupe in $Choix.Groupes) { [void]$menu.Items.Add($groupe.Nom) }
+            $menu.SelectedIndex = 0
+            $menu.Add_SelectedIndexChanged({ $Choix.Groupe = $this.SelectedIndex; Show-Fonds })
+            $fenetre.Controls.AddRange(@($titre, $menu))
+            $y += & $px 38
         }
+        # Hauteur de la societe qui a le plus d'images, pour que la fenetre ne bouge pas. Au-dela de deux lignes, la liste defile.
+        $nombre = [int]($Choix.Groupes | ForEach-Object { $_.Images.Count } | Measure-Object -Maximum).Maximum + [int]$Choix.Une
+        $lignes = [math]::Min(2, [math]::Ceiling($nombre / 3))
+        $Choix.Panneau = New-Object System.Windows.Forms.Panel
+        $Choix.Panneau.AutoScroll = $true
+        $Choix.Panneau.SetBounds((& $px 12), $y, (& $px 736), (& $px (170 * $lignes)))
+        $fenetre.Controls.Add($Choix.Panneau)
+        Show-Fonds
         $note = New-Object System.Windows.Forms.Label
         $note.Text = $Choix.Note
         $Choix.Label = $note
         $note.ForeColor = Get-Couleur 'ignoree'
-        $note.SetBounds((& $px 12), ($apercu.Bottom + (& $px 12)), (& $px ($x - 24)), (& $px 52))
+        $note.SetBounds((& $px 12), $Choix.Panneau.Bottom, (& $px 716), (& $px 40))
         $parametres = New-Object System.Windows.Forms.Button
         $parametres.Text = 'Ouvrir les parametres de fond d''ecran'
         $parametres.FlatStyle = 'Flat'
@@ -176,11 +253,9 @@ Invoke-Etape -Questions {
             $Choix.Label.Text = 'Fond d''ecran choisi dans les parametres : cliquez sur Terminer. Sinon, cliquez sur Choisir pour prendre l''image cochee ici.'
         })
         $fenetre.Controls.AddRange(@($note, $parametres))
-        $Choix.Largeur = & $px ([math]::Max($x, 396))
-        # Deux images : a droite de Choisir et Terminer. Une seule : au-dessus.
+        $Choix.Largeur = & $px 748
         $suite = $note.Bottom + (& $px 4)
-        $parametres.SetBounds((& $px 12), $suite, (& $px 292), (& $px 36))
-        if ($Choix.Options.Count -gt 1) { $parametres.Left = $Choix.Largeur - $parametres.Width - (& $px 12) } else { $suite = $parametres.Bottom + (& $px 12) }
+        $parametres.SetBounds((& $px 444), $suite, (& $px 292), (& $px 36))   # a droite de Choisir et Terminer
         $fenetre.Add_Load({   # plus large que le bouton, pour les apercus
             $droite = $this.Right
             $this.ClientSize = New-Object System.Drawing.Size($Choix.Largeur, $this.ClientSize.Height)
@@ -189,7 +264,7 @@ Invoke-Etape -Questions {
         })
         return $suite
     } | Out-Null
-    if ($Choix.Fond) { Save-Reponse @{ Fond = $Choix.Fond } }
+    if ($Choix.Fond) { Save-Reponse @{ Fond = $Choix.Fond; Image = $Choix.Image } }
 } -Valide {
     param($Reponse)
     return [bool]$Reponse.PSObject.Properties['Fond']
@@ -207,7 +282,9 @@ Invoke-Etape -Questions {
         Write-Succes 'Fond d''ecran : Windows a la une'
         return
     }
-    $image = Get-ImageSociete
+    # Sans nom d'image (reponse d'une version precedente) : la premiere de la societe
+    if ($Reponse.Image) { $image = Get-Images @($Reponse.Image) | Select-Object -First 1 }
+    else { $image = @(Get-FondsSocietes)[0].Images | Select-Object -First 1 }
     if (-not $image) { Exit-Avertissement 'Image introuvable dans InstallationPCData\fonds-ecran : le fond d''ecran n''a pas change.' }
     $strategie = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\System' -ErrorAction SilentlyContinue
     if ($strategie.Wallpaper) { Exit-Avertissement 'Le fond d''ecran est impose par une strategie du domaine : il n''a pas change.' }

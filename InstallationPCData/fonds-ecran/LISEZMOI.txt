@@ -1,3 +1,4 @@
 Fonds d'ecran des societes, en 1920 x 1080 ou plus (jpg ou png).
-Le nom de chaque image est a indiquer dans reglages.json, rubrique Societes.
+Le nom de chaque image est a indiquer dans reglages.json, rubrique Societes :
+FondEcran pour la premiere, AutresFonds pour les suivantes.
 Images actuelles : dessins de test, a remplacer.

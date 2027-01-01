@@ -2,9 +2,10 @@
 
 Mode utilisateur, script [`InstallationPCData/scripts/utilisateur/010-fond-ecran.ps1`](../../InstallationPCData/scripts/utilisateur/010-fond-ecran.ps1). [Retour à la documentation](../DOCUMENTATION.md)
 
-Propose deux fonds d'écran, avec un aperçu de chacun :
+Propose des fonds d'écran, avec un aperçu de chacun :
 
-- celui de la société choisie au premier écran de **Configurer mon poste** ;
+- un ou plusieurs fonds de la société choisie au premier écran de **Configurer mon poste** ;
+- ceux des autres sociétés, avec le menu déroulant du haut ;
 - **Windows à la une**, une photo de Microsoft qui change toute seule.
 
 Le bouton **Ouvrir les paramètres de fond d'écran** ouvre la page de Windows. **Terminer** apparaît alors, pour garder le fond choisi là-bas.
@@ -16,7 +17,7 @@ Dans `reglages.json`, rubrique `Societes` :
 "Societes": {
   "FondEcran": "holding.jpg",
   "Liste": [
-    { "Nom": "Societe A", "Description": "pieces voiture", "FondEcran": "voiture.jpg", "Signature": "" }
+    { "Nom": "Societe A", "Description": "pieces voiture", "FondEcran": "voiture.jpg", "AutresFonds": ["freinage.jpg"], "Signature": "" }
   ]
 }
 ```
@@ -26,12 +27,15 @@ Dans `reglages.json`, rubrique `Societes` :
 | `FondEcran`, en haut | Image des nouveaux utilisateurs ([`012-fond-ecran`](012-fond-ecran.md)), et des sociétés sans image |
 | `Nom`, `Description` | Texte sous l'image de la société. La description est facultative |
 | `Icone` | Facultatif : nom d'une image de `icones/societes`. Sans lui, celle qui a le même nom que `FondEcran` |
-| `FondEcran` d'une société | Nom de son image |
+| `FondEcran` d'une société | Nom de son image, proposée en premier |
+| `AutresFonds` d'une société | Facultatif : liste d'autres images, entre crochets même s'il n'y en a qu'une. Sans ce champ, la société a un seul fond |
 | `Signature` d'une société | Adresse de sa page de signature. Vide : page commune |
 
 Les images sont dans `InstallationPCData/fonds-ecran`, en 1920 x 1080 ou plus. Celles du dépôt sont des dessins de test.
 
 ## À savoir
+- Une image absente du dossier n'est pas proposée. Une société sans image n'est pas dans le menu déroulant.
+- Les images sont copiées sur tous les PC : les garder légères (jpg, environ 1 Mo).
 - Société sans image, ou pas de société : l'image du haut est proposée. Sans image ni Windows à la une, l'étape est ignorée.
 - Après un changement de société, relancer l'étape pour changer le fond d'écran.
 - Un fond d'écran imposé par une GPO n'est pas remplacé : l'étape finit en avertissement.

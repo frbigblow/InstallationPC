@@ -35,9 +35,9 @@
   "Societes": {
     "FondEcran": "holding.jpg",
     "Liste": [
-      { "Nom": "Societe A", "Description": "pieces voiture", "FondEcran": "voiture.jpg", "Signature": "" },
+      { "Nom": "Societe A", "Description": "pieces voiture", "FondEcran": "voiture.jpg", "AutresFonds": ["freinage.jpg"], "Signature": "" },
       { "Nom": "Holding", "Description": "fonctions support", "FondEcran": "holding.jpg", "Signature": "" },
-      { "Nom": "Societe B", "Description": "poids lourds", "FondEcran": "camion.jpg", "Signature": "" },
+      { "Nom": "Societe B", "Description": "poids lourds", "FondEcran": "camion.jpg", "AutresFonds": ["garage.jpg", "industrie-1.jpg"], "Signature": "" },
       { "Nom": "Societe C", "Description": "outillage de garage", "FondEcran": "garage.jpg", "Signature": "" },
       { "Nom": "Societe D", "Description": "pieces voiture", "FondEcran": "freinage.jpg", "Signature": "" },
       { "Nom": "Societe E", "Description": "pieces et industrie", "FondEcran": "industrie-1.jpg", "Signature": "" },
