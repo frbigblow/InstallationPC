@@ -8,7 +8,7 @@
 # Aide        : Créez la signature qui apparaît en bas de vos mails.
 #
 # Ouvre le generateur de signature dans le navigateur. L'utilisateur remplit ses infos, puis :
-#   - Outlook classique, si c'est celui choisi a l'etape 050-outlook : le bouton de la page envoie la signature a cette etape, qui la cree dans le profil de l'utilisateur ;
+#   - Outlook classique, si c'est celui choisi a l'etape 050-outlook ou si l'utilisateur coche la case de la page : le bouton de la page envoie la signature a cette etape, qui la cree dans le profil de l'utilisateur ;
 #   - Outlook web ou du Store : il copie la signature et la colle dans Outlook. Elle est gardee en ligne, pas sur le PC.
 # Page : adresse de la societe (reglages.json, rubrique Societes, Signature), sinon adresse commune (rubrique Signature, Url),
 # sinon InstallationPCData\signature\generateur-signature.html, sinon la page d'exemple du depot (generateur-signature-exemple.html). Une adresse qui n'est pas le generateur s'ouvre simplement.
@@ -295,14 +295,14 @@ Invoke-Etape {
         return
     }
 
-    $classique = $outlook -eq 'classique' -and [bool](Find-Programme 'OUTLOOK.EXE')   # sinon, la page n'a que le bouton Copier
+    $classique = $outlook -eq 'classique' -and [bool](Find-Programme 'OUTLOOK.EXE')   # coche d'avance la case de la page ; l'utilisateur peut la cocher lui-meme
     if (-not $classique) { Open-OutlookSignature $outlook }   # l'Outlook classique s'ouvre a la fin
     $page = Start-Serveur $generateur $nom $classique (Get-FicheAD)
     try {
         Start-Process -FilePath $page
         Write-Succes 'Generateur de signature ouvert dans le navigateur.'
-        $consigne = if ($classique) { "Cliquez sur `"Ajouter a Outlook classique`" sous le format qui vous plait.`nCe bouton ne marche que pour Outlook classique. Pour un autre Outlook, cliquez sur `"Copier`", puis collez dans ses parametres de signature." }
-                    else { 'Cliquez sur "Copier" sous le format qui vous plait, puis collez dans les parametres de signature d''Outlook.' }
+        $consigne = if ($classique) { "Cliquez sur `"Ajouter a Outlook classique`" a cote du format qui vous plait.`nCe bouton ne marche que pour Outlook classique. Pour un autre Outlook, cliquez sur `"Copier`", puis suivez le tuto en haut de la page." }
+                    else { 'Cliquez sur "Copier" a cote du format qui vous plait, puis suivez le tuto en haut de la page pour la coller dans Outlook.' }
         Show-FenetreEtape 'Ma signature' "Remplissez vos informations dans la page ouverte dans le navigateur.`n`n$consigne`n`nGardez cette fenetre ouverte pendant ce temps." 0xE70F @(
             @{ Texte = 'J''ai termine'; Icone = 0xE73E; Action = { $FenetreEtape.Close() } }
             @{ Texte = 'Rouvrir la page'; Icone = 0xE774; Action = { Start-Process -FilePath "http://127.0.0.1:$($Echange.Port)/$($Echange.Jeton)/" } }
@@ -329,7 +329,7 @@ Invoke-Etape {
         foreach ($connexion in $Echange.Connexions) { $connexion.Client.Close() }
         $serveur.Stop()
     }
-    if ($Echange.Ajoutees.Count) { Open-OutlookSignature $outlook }
+    if ($Echange.Ajoutees.Count) { Open-OutlookSignature 'classique' }   # meme si un autre Outlook est choisi : la case de la page a ete cochee
     if (-not $Echange.Ajoutees.Count -and -not $Echange.Copie) { Exit-Avertissement 'Aucune signature ajoutee ni copiee. Relancez cette etape pour la faire.' }
     if ($Echange.Copie) { Write-Succes 'Signature copiee par l''utilisateur.' }
 }

@@ -22,7 +22,7 @@ input.manque{border-color:var(--erreur);background:var(--manque)}
 details{border-top:1px solid var(--bord);padding-top:14px}
 details+details{margin-top:2px}
 summary{cursor:pointer;font-weight:600;font-size:13px;margin-bottom:12px}
-#note{margin:0 0 14px;padding:8px 10px;font-size:13px;background:var(--note);border-radius:5px}
+#note,#sansEtape{margin:0 0 14px;padding:8px 10px;font-size:13px;background:var(--note);border-radius:5px}
 #apercus{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:20px;align-items:start}
 section{background:var(--carte);border:1px solid var(--bord);border-radius:8px;min-width:0}
 .tete{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px 10px 20px;border-bottom:1px solid var(--bord)}
@@ -50,10 +50,27 @@ button:disabled{opacity:.6;cursor:default}
 #mode svg{width:20px;height:20px;fill:currentColor}
 #mode .soleil,.sombre #mode .lune{display:none}
 .sombre #mode .soleil{display:block}
-#aideOutlook p{margin:0;flex:1 1 380px}
-#aideOutlook a{color:var(--lien);background:var(--carte);border:1px solid var(--lien);border-radius:6px;padding:8px 14px;font-weight:600;text-decoration:none}
-#aideOutlook a:hover,#aideOutlook a:focus-visible{background:var(--survol)}
-#aideOutlook{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0;padding:12px 16px;font-size:15px;background:var(--note);border-radius:8px;grid-column:1/-1}
+#aideOutlook{padding:14px 18px;font-size:15px;background:var(--note);border-radius:8px;grid-column:1/-1}
+#aideOutlook .haut{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 18px}
+#aideOutlook a{color:#fff;background:var(--action);border-radius:5px;padding:9px 16px;font-weight:600;text-decoration:none}
+#aideOutlook a:hover{background:var(--action2)}
+#aideOutlook a:focus-visible{outline:3px solid #8ec3ea;outline-offset:1px}
+#avisClassique{margin:0 0 12px}
+#aideOutlook details{border:0;padding:0;margin:10px 0 0}
+#aideOutlook summary{margin:0;font-size:14px}
+.tuto{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;margin-top:12px}
+.tuto ol{flex:1 1 380px;margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.tuto li{display:flex;gap:10px;align-items:flex-start}
+.tuto i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#b3470b;color:#fff;font:700 13px/1 "Segoe UI",Arial,sans-serif}
+.maquette{flex:0 1 380px;padding:12px 14px;font-size:12px;color:#1d2430;background:#fff;border:1px solid #c5ccd5;border-radius:8px}
+.maquette b{display:block;font-size:14px;margin-bottom:8px}
+.maquette div{display:flex;align-items:center;gap:8px}
+.maquette .champ{border:1px solid #c5ccd5;padding:7px 10px;color:#5b6675}
+.maquette .zone{border-top:0;height:58px}
+.maquette .coche{margin-top:7px}
+.maquette .coche:before{content:"\2713";flex:none;width:15px;height:15px;border-radius:3px;background:#0f6cbd;color:#fff;font:700 11px/15px Arial;text-align:center}
+.maquette .bas{justify-content:flex-end;margin-top:8px}
+.maquette .bas span{padding:5px 12px;border-radius:4px;background:#0f6cbd;color:#fff;font-weight:600}
 #sobre{margin:14px 0 16px;padding:0;border:0}
 #sobre legend{padding:0;font-weight:600;font-size:13px}
 #sobre .case{margin:8px 0 0}
@@ -73,6 +90,8 @@ button:disabled{opacity:.6;cursor:default}
   <label>Téléphone <small>(vide : ligne retirée)</small><input id="tel" type="tel"></label>
   <label>Portable <small>(vide : ligne retirée)</small><input id="port" type="tel"></label>
   <label>Mail<input id="mail" type="email" placeholder="prenom.nom@exemple.fr"></label>
+  <label class="case"><input type="checkbox" id="classique"><span><b>J'utilise Outlook classique</b><br><small>Affiche le bouton « Ajouter à Outlook classique »</small></span></label>
+  <p id="sansEtape" hidden>Ce bouton ne marche que si la page est ouverte par <b>Configurer mon poste</b>, étape Signature mail. Ici, cliquez sur « Copier », puis dans Outlook classique : Fichier, Options, Courrier, Signatures, et collez.</p>
   <label class="case" id="ligneDefaut" hidden><input type="checkbox" id="defaut" checked><span><b>Définir comme signature par défaut</b><br><small>Outlook classique, nouveaux mails et réponses</small></span></label>
   <p id="etat" role="alert"></p>
   <p id="note" hidden>L'adresse de cette société reste à compléter, dans le menu ci-dessous.</p>
@@ -96,7 +115,20 @@ button:disabled{opacity:.6;cursor:default}
     <label>Adresse du lien<input id="iSite" type="url"></label>
   </details>
 </form>
-<div id="apercus"><div id="aideOutlook"><p id="texteAide">Cliquez sur « Copier », puis collez dans les paramètres de signature d'Outlook.</p><a href="https://outlook.cloud.microsoft/mail/options/accounts-category/signatures-subcategory/RoamingSignatureOption" target="_blank" rel="noopener noreferrer">Ouvrir les signatures d'Outlook web / Store</a></div><p id="avisConfig" hidden></p><p id="avisSombre" hidden>Aperçu approché de la lecture dans un Outlook en mode sombre. La signature copiée ou ajoutée reste la même.</p></div>
+<div id="apercus"><div id="aideOutlook">
+<p id="avisClassique" hidden><b>« Ajouter à Outlook classique » ne marche que pour Outlook classique</b>, l'application installée avec Office. Pour Outlook web ou l'application du Microsoft Store, suivez le tuto.</p>
+<div class="haut"><b>Outlook web ou application Outlook du Microsoft Store</b><a href="https://outlook.cloud.microsoft/mail/options/accounts-category/signatures-subcategory/RoamingSignatureOption" target="_blank" rel="noopener noreferrer">Ouvrir la signature Outlook web</a></div>
+<details id="tuto" open><summary>Comment faire ?</summary><div class="tuto">
+<ol>
+<li><i>1</i><span>Ici, cliquez sur <b>Copier</b> au-dessus de la signature choisie.</span></li>
+<li><i>2</i><span>Cliquez sur <b>Ouvrir la signature Outlook web</b> et connectez-vous si Outlook le demande.</span></li>
+<li><i>3</i><span>Dans Outlook, cliquez sur <b>Ajouter une signature</b>.</span></li>
+<li><i>4</i><span>Donnez-lui un nom. Sans nom, « Enregistrer » reste grisé.</span></li>
+<li><i>5</i><span>Cliquez dans la grande zone en dessous et collez avec <b>Ctrl + V</b>.</span></li>
+<li><i>6</i><span>Laissez les deux cases « par défaut » cochées, puis cliquez sur <b>Enregistrer</b>.</span></li>
+</ol>
+<div class="maquette" aria-hidden="true"><b>Modifier la signature</b><div class="champ"><i>4</i>Ajoutez un nom de signature</div><div class="champ zone"><i>5</i>Ctrl + V</div><div class="coche">Définir les valeurs par défaut des nouveaux messages</div><div class="coche">Définir la valeur par défaut des réponses et des transferts</div><div class="bas"><i>6</i><span>Enregistrer</span></div></div>
+</div></details></div><p id="avisConfig" hidden></p><p id="avisSombre" hidden>Aperçu approché de la lecture dans un Outlook en mode sombre. La signature copiée ou ajoutée reste la même.</p></div>
 </main>
 <script>
 // Fichier de reglages, a cote de la page. Absent ou mal ecrit : la page marche avec ses propres valeurs et le dit.
@@ -135,7 +167,7 @@ const IMAGES = {
   "it": {"w": 42, "h": 28, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACoAAAAcAgMAAABqjsV4AAAACVBMVEX///8bikjSLzroq4NlAAAAHElEQVR42mMMZWD4vYGBYRUDwzcmBgQYZZPHBgDQuQPYfsQMMAAAAABJRU5ErkJggg=="},
   "ro": {"w": 42, "h": 28, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACoAAAAcAgMAAABqjsV4AAAACVBMVEX1zy8fPZnSLzr0FREtAAAAHElEQVR42mMMZWD4vYGBYRUDwzcmBgQYZZPHBgDQuQPYfsQMMAAAAABJRU5ErkJggg=="}
 };
-// rempli par l'etape 070-signature d'InstallationPC quand elle ouvre la page : { societe, classique }
+// rempli par l'etape 070-signature d'InstallationPC quand elle ouvre la page : { societe, classique, fiche }
 const POSTE = /*POSTE*/null;
 const SITE = 'https://exemple.fr/', LIEN = 'Groupe Exemple';
 
@@ -329,11 +361,7 @@ for (let k = 0; k < 4; k++) {
   const x = document.createElement('section');
   x.innerHTML = '<div class="tete"><h2></h2><div class="actions"><button type="button" class="ajouter" data-texte="Ajouter à Outlook classique" hidden>Ajouter à Outlook classique</button><button type="button" class="copier" data-texte="Copier">Copier</button></div></div><div class="vue"></div>';
   x.querySelector('.copier').onclick = e => copier(k, e.currentTarget);
-  if (POSTE && POSTE.classique) {
-    const b = x.querySelector('.ajouter');
-    b.hidden = false; b.onclick = () => ajouter(k, b);
-    x.querySelector('.copier').classList.add('second');
-  }
+  x.querySelector('.ajouter').onclick = e => ajouter(k, e.currentTarget);
   // un clic dans l'apercu ne doit pas ouvrir les liens
   x.querySelector('.vue').addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); });
   $('apercus').append(x);
@@ -345,13 +373,23 @@ const ms = reglages.modeSobre;
 for (const [id, x] of [['sobreNom', 'nom'], ['sobreIntitules', 'intitules'], ['sobreSeparateurs', 'separateurs']]) $(id).checked = ms && typeof ms === 'object' ? ms[x] !== false : ms !== false;
 $('avisConfig').textContent = erreurConfig; $('avisConfig').hidden = !erreurConfig;
 if (POSTE) {
-  $('ligneDefaut').hidden = !POSTE.classique;
-  if (POSTE.classique) $('texteAide').innerHTML = '<b>« Ajouter à Outlook classique » ne marche que pour Outlook classique</b>, l\'application installée avec Office. Pour Outlook web ou l\'application Outlook du Microsoft Store, cliquez sur « Copier », puis collez dans les paramètres de signature.';
+  $('classique').checked = !!POSTE.classique;
   const champsFiche = ['prenom', 'nom', 'poste', 'mail', 'tel', 'port'];
   for (const [id, valeur] of Object.entries(POSTE.fiche || {})) if (valeur && champsFiche.includes(id)) $(id).value = valeur;   // fiche AD de l'utilisateur
   const i = SOCIETES.findIndex(s => s.choix.some(n => n.toLowerCase() === String(POSTE.societe).toLowerCase()));
   if (i >= 0) $('societe').value = i;
 }
+// Case cochee d'avance si l'etape 050-outlook a donne Outlook classique. Sans l'etape 070, la page ne peut pas ecrire sur le PC : bouton grise.
+function afficherClassique() {
+  const c = $('classique').checked;
+  document.querySelectorAll('.ajouter').forEach(b => { b.hidden = !c; b.disabled = !POSTE; });
+  document.querySelectorAll('.copier').forEach(b => b.classList.toggle('second', c && !!POSTE));
+  $('ligneDefaut').hidden = $('avisClassique').hidden = !c || !POSTE;
+  $('sansEtape').hidden = !c || !!POSTE;
+  $('tuto').open = !c || !POSTE;
+}
+$('classique').addEventListener('change', afficherClassique);
+afficherClassique();
 $('mode').onclick = () => {
   document.documentElement.classList.toggle('sombre');
   $('mode').querySelector('span').textContent = sombre() ? 'Voir en mode clair' : 'Voir en mode sombre';
