@@ -126,6 +126,7 @@ Chaque étape a sa page dans `docs/scripts`, au nom du script.
   - **Choix de la société**, à la première ouverture. Aucune n'est choisie d'avance et rien ne démarre avant. Les fois suivantes, la dernière société choisie est reprise ; **Changer de société**, sur l'écran des images, permet d'en prendre une autre.
   - **Pas à pas**, seulement quand Windows ouvre le programme à la première session (raccourci avec `-PremiereSession`), ou avec le bouton **Me guider** : une étape à la fois. L'utilisateur la fait, la passe avec **Je n'en ai pas besoin**, ou va à une autre avec les images du bas.
   - **Images**, à chaque lancement à la main, ou avec **Voir tout** : l'état de chaque étape. Un clic lance ou refait l'étape. **Me guider** ouvre le pas à pas à la première étape qui reste à faire, **Tout lancer** enchaîne ce qui reste à faire, **Journaux** ouvre leur dossier.
+  - Après un clic, une carte **Lancement en cours...** avec un cercle qui tourne reste affichée jusqu'à l'ouverture de la fenêtre de l'étape.
 - Les couleurs suivent Windows, clair ou sombre. Le bouton soleil ou lune les change ; ce choix tient jusqu'à ce que Windows change de mode. Les fenêtres des étapes ont les mêmes couleurs.
 - Les étapes sont dans `InstallationPCData\scripts\utilisateur`, avec les mêmes règles et les mêmes outils que les autres. Leur en-tête a cinq lignes de plus, facultatives, avec les accents :
 

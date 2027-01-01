@@ -4,7 +4,7 @@
   # --- Properties ---
   Title       : InstallationPC
   Description : Preparation des PC par phases, avec reprise.
-  Version     : 1.24.1					# File and product version (1 to 4 numbers)
+  Version     : 1.25.0					# File and product version (1 to 4 numbers)
   Product     :							# Product name (empty = Title)
   Author      :	frbigblow				# fills Company and Copyright when they are empty
   Company     :							# Publisher / company
@@ -81,7 +81,7 @@ if ($Silencieux) {
 
 # Identity (keep $Version in sync with the GitHub release tags)
 $AppName     = 'InstallationPC'           # program file name, window titles, release asset name
-$Version     = '1.24.1'                   # x.y.z
+$Version     = '1.25.0'                   # x.y.z
 $Author      = 'frbigblow'
 $GithubOwner = 'frbigblow'
 $GithubRepo  = 'InstallationPC'
@@ -255,6 +255,7 @@ $BuiltinLang['fr'] = @'
   "poste_continuer": "Continuer",
   "poste_voir": "Voir tout",
   "poste_repondre": "C'est parti. Si une fenêtre s'ouvre, répondez-y.",
+  "poste_lancement": "Lancement en cours...",
   "poste_clair": "Passer en clair",
   "poste_sombre": "Passer en sombre",
   "app_title": "Installation PC - préparation des postes",
@@ -5639,7 +5640,7 @@ if ($Utilisateur) {
     # --- Ecrans : choix de la societe, pas a pas (une etape par ecran), tuiles (toutes les etapes)
     # Dessines en WPF, livre avec Windows, dans la fenetre habituelle. Tout est refait a chaque changement : l'etat est dans $Poste.
     foreach ($nom in 'PresentationFramework', 'PresentationCore', 'WindowsBase', 'System.Xaml', 'WindowsFormsIntegration') { Add-Type -AssemblyName $nom }
-    $Poste = @{ Vue = 'societe'; Guide = [bool]$PremiereSession; Etape = ''; Lancee = ''; Societes = @(); Societe = $null; Hote = $null; Racine = $null; Xaml = ''; Suivi = $null; C = @{} }
+    $Poste = @{ Vue = 'societe'; Guide = [bool]$PremiereSession; Etape = ''; Lancee = ''; Societes = @(); Societe = $null; Hote = $null; Racine = $null; Xaml = ''; Suivi = $null; Carte = $null; Ouverte = $null; C = @{} }
     $CouleursPoste = @{
         clair  = @{ Fond = '#EAF0F4'; Carte = '#FFFFFF'; Survol = '#DCE7ED'; Texte = '#22313A'; Discret = '#465A66'; Bord = '#C3D0D8'; Vert = '#178A5B'; Fait = '#0F6B45'; Lien = '#1B6CB8'; Alerte = '#9A4B00'; Barre = '#CBD7DE'; Grand = '#CDE6F8' }
         sombre = @{ Fond = '#1E1E1E'; Carte = '#2A2A2D'; Survol = '#3E3E44'; Texte = '#F1F1F1'; Discret = '#B9BDC1'; Bord = '#4A4A50'; Vert = '#178A5B'; Fait = '#6CCB9A'; Lien = '#7CB9F5'; Alerte = '#FFC83D'; Barre = '#45454B'; Grand = '#26343D' }
@@ -5770,12 +5771,16 @@ if ($Utilisateur) {
     }
 
     function Get-EcranSociete {
+        # Au-dela de 8 societes : trois rangees moins hautes, pour tout voir sans defiler. 9 : trois par trois.
+        $nombre = @($Poste.Societes).Count
+        $colonnes = if ($nombre -eq 9) { 3 } else { 4 }
+        $taille = if ($nombre -gt 8) { "Width='$(if ($colonnes -eq 3) { 250 } else { 203 })' Height='150' Margin='6'" } else { "Width='203' Height='180' Margin='7'" }
         $cartes = foreach ($societe in $Poste.Societes) {
             $image = if ($societe.Icone) { [string]$societe.Icone } else { [System.IO.Path]::GetFileNameWithoutExtension([string]$societe.FondEcran) }
             $nom = ConvertTo-Xaml ([string]$societe.Nom)
-            "<Button Tag='societe:$nom' AutomationProperties.Name='$nom' Style='{StaticResource Carte}' Width='203' Height='180' Margin='7'><StackPanel>$(Get-ImagePoste 'societes' $image 84 175)$(Get-TexteXaml $societe.Nom 17 'Texte' "FontWeight='SemiBold' TextAlignment='Center' Margin='0,8,0,2'")$(Get-TexteXaml $societe.Description 13 'Discret' "TextAlignment='Center'")</StackPanel></Button>"
+            "<Button Tag='societe:$nom' AutomationProperties.Name='$nom' Style='{StaticResource Carte}' $taille><StackPanel>$(Get-ImagePoste 'societes' $image 84 175)$(Get-TexteXaml $societe.Nom 17 'Texte' "FontWeight='SemiBold' TextAlignment='Center' Margin='0,8,0,2'")$(Get-TexteXaml $societe.Description 13 'Discret' "TextAlignment='Center'")</StackPanel></Button>"
         }
-        $lignes = for ($i = 0; $i -lt @($cartes).Count; $i += 4) { "<StackPanel Orientation='Horizontal' HorizontalAlignment='Center'>$(@($cartes | Select-Object -Skip $i -First 4) -join '')</StackPanel>" }
+        $lignes = for ($i = 0; $i -lt @($cartes).Count; $i += $colonnes) { "<StackPanel Orientation='Horizontal' HorizontalAlignment='Center'>$(@($cartes | Select-Object -Skip $i -First $colonnes) -join '')</StackPanel>" }
         @"
 <ScrollViewer VerticalScrollBarVisibility='Auto'><StackPanel VerticalAlignment='Center' Margin='0,16'>
 $(Get-TexteXaml (T 'poste_bonjour') 32 'Texte' "FontWeight='Bold' HorizontalAlignment='Center'")
@@ -5883,6 +5888,48 @@ $(Get-BoutonXaml (T 'poste_voir') 'tuiles' 'Secondaire' "DockPanel.Dock='Right' 
         [void]$Poste.Racine.Children.Add($ecran)
         $Poste.Suivi = [System.Windows.LogicalTreeHelper]::FindLogicalNode($ecran, 'suivi')
         $Poste.Xaml = $xaml
+        $Poste.Carte = $null   # effacee avec l'ancien ecran
+    }
+
+    # Vrai entre le clic et l'ouverture de la fenetre de l'etape
+    function Test-LancementEtape {
+        $run = $script:Execution
+        if (-not $run -or -not $run.Proc -or $run.Arret) { return $false }
+        if ([object]::ReferenceEquals($Poste.Ouverte, $run.Proc)) { return $false }   # fenetre deja vue, peut-etre refermee depuis
+        $ouverte = $true
+        try {
+            $run.Proc.Refresh()
+            # Reponses deja donnees, ou travail commence : aucune fenetre a attendre
+            $ouverte = $run.Proc.MainWindowHandle -ne [IntPtr]::Zero -or $run.Progres -ge 0 -or (Test-Path -LiteralPath (Join-Path (Get-DossierReponses) "phase$($run.Phase)_$($run.Etape.Id).json"))
+        } catch { }   # etape terminee entre-temps
+        if ($ouverte) { $Poste.Ouverte = $run.Proc }
+        return -not $ouverte
+    }
+
+    # Carte "Lancement en cours..." avec un cercle qui tourne, posee sur l'ecran. Dessinee en WPF : aucune image a charger.
+    function Update-Lancement {
+        if (-not (Test-LancementEtape)) {
+            if ($Poste.Carte) { $Poste.Racine.Children.Remove($Poste.Carte); $Poste.Carte = $null }
+            return
+        }
+        if ($Poste.Carte) { return }
+        $id = $script:Execution.Etape.Id
+        $nom = [string](Get-EtapesPoste | Where-Object { $_.Id -eq $id } | Select-Object -First 1).Nom
+        $c = $Poste.C
+        # Une etape par ecran : sur son image, a gauche, pour laisser le texte et Arreter visibles
+        $place = if ($Poste.Vue -eq 'pas') { "HorizontalAlignment='Left' Width='310' Margin='20,0,0,104' Padding='20,28'" } else { "HorizontalAlignment='Center' MinWidth='320' MaxWidth='520' Padding='40,28'" }
+        $xaml = @"
+<Viewbox xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' IsHitTestVisible='False'><Grid Width='920' Height='668' TextElement.FontFamily='Segoe UI'>
+<Border $place VerticalAlignment='Center' CornerRadius='12' Background='$($c.Carte)' BorderBrush='$($c.Vert)' BorderThickness='2'><StackPanel>
+<Grid Width='52' Height='52' Margin='0,0,0,16'><Ellipse Stroke='$($c.Barre)' StrokeThickness='5'/>
+<Path Data='M 26,2.5 A 23.5,23.5 0 0 1 49.5,26' Stroke='$($c.Vert)' StrokeThickness='5' StrokeStartLineCap='Round' StrokeEndLineCap='Round'><Path.RenderTransform><RotateTransform CenterX='26' CenterY='26'/></Path.RenderTransform>
+<Path.Triggers><EventTrigger RoutedEvent='FrameworkElement.Loaded'><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty='(UIElement.RenderTransform).(RotateTransform.Angle)' From='0' To='360' Duration='0:0:1' RepeatBehavior='Forever'/></Storyboard></BeginStoryboard></EventTrigger></Path.Triggers></Path></Grid>
+$(Get-TexteXaml $nom 20 'Texte' "FontWeight='SemiBold' TextAlignment='Center'")
+$(Get-TexteXaml (T 'poste_lancement') 16 'Discret' "TextAlignment='Center' Margin='0,4,0,0'")
+</StackPanel></Border></Grid></Viewbox>
+"@
+        $Poste.Carte = [System.Windows.Markup.XamlReader]::Parse($xaml)
+        [void]$Poste.Racine.Children.Add($Poste.Carte)
     }
 
     # Roue dentee : reset de ce compte seulement, sans droits administrateur
@@ -5984,6 +6031,7 @@ $(Get-BoutonXaml (T 'poste_voir') 'tuiles' 'Secondaire' "DockPanel.Dock='Right' 
     }
 
     function Update-Progression {
+        Update-Lancement
         $run = $script:Execution
         if (-not $Poste.Suivi -or -not $run -or -not $run.Proc) { return }
         $texte = Format-Duree $run.Chrono.Elapsed.TotalSeconds
