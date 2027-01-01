@@ -4,7 +4,7 @@
   # --- Properties ---
   Title       : InstallationPC
   Description : Preparation des PC par phases, avec reprise.
-  Version     : 1.24.0					# File and product version (1 to 4 numbers)
+  Version     : 1.24.1					# File and product version (1 to 4 numbers)
   Product     :							# Product name (empty = Title)
   Author      :	frbigblow				# fills Company and Copyright when they are empty
   Company     :							# Publisher / company
@@ -81,7 +81,7 @@ if ($Silencieux) {
 
 # Identity (keep $Version in sync with the GitHub release tags)
 $AppName     = 'InstallationPC'           # program file name, window titles, release asset name
-$Version     = '1.24.0'                   # x.y.z
+$Version     = '1.24.1'                   # x.y.z
 $Author      = 'frbigblow'
 $GithubOwner = 'frbigblow'
 $GithubRepo  = 'InstallationPC'
@@ -5702,7 +5702,8 @@ if ($Utilisateur) {
         if ($texte.StartsWith('{')) { $texte = "{}$texte" }
         return $texte
     }
-    function Get-ImagePoste([string]$Dossier, [string]$Nom, [int]$Taille) {
+    # $Largeur : place laissee a une image plus large que haute, comme un logo ; sinon $Taille
+    function Get-ImagePoste([string]$Dossier, [string]$Nom, [int]$Taille, [int]$Largeur = $Taille) {
         $racine = Join-Path (Join-Path (Get-DossierProgramme) $DataFolderName) "icones\$Dossier"
         $suffixes = @($(if ($Poste.Mode -eq 'sombre') { '-sombre' }), '')
         foreach ($fichier in @($Nom, 'defaut')) {
@@ -5710,7 +5711,7 @@ if ($Utilisateur) {
                 $chemin = Join-Path $racine "$fichier$suffixe.png"
                 if (-not $fichier -or -not (Test-Path -LiteralPath $chemin)) { continue }
                 $adresse = ConvertTo-Xaml ([Uri]$chemin).AbsoluteUri
-                return "<Image Width='$Taille' Height='$Taille' RenderOptions.BitmapScalingMode='HighQuality'><Image.Source><BitmapImage UriSource='$adresse' CacheOption='OnLoad'/></Image.Source></Image>"
+                return "<Image MaxWidth='$Largeur' Height='$Taille' Stretch='Uniform' RenderOptions.BitmapScalingMode='HighQuality'><Image.Source><BitmapImage UriSource='$adresse' CacheOption='OnLoad'/></Image.Source></Image>"
             }
         }
         return "<Border Width='$Taille' Height='$Taille'/>"
@@ -5772,7 +5773,7 @@ if ($Utilisateur) {
         $cartes = foreach ($societe in $Poste.Societes) {
             $image = if ($societe.Icone) { [string]$societe.Icone } else { [System.IO.Path]::GetFileNameWithoutExtension([string]$societe.FondEcran) }
             $nom = ConvertTo-Xaml ([string]$societe.Nom)
-            "<Button Tag='societe:$nom' AutomationProperties.Name='$nom' Style='{StaticResource Carte}' Width='203' Height='180' Margin='7'><StackPanel>$(Get-ImagePoste 'societes' $image 84)$(Get-TexteXaml $societe.Nom 17 'Texte' "FontWeight='SemiBold' TextAlignment='Center' Margin='0,8,0,2'")$(Get-TexteXaml $societe.Description 13 'Discret' "TextAlignment='Center'")</StackPanel></Button>"
+            "<Button Tag='societe:$nom' AutomationProperties.Name='$nom' Style='{StaticResource Carte}' Width='203' Height='180' Margin='7'><StackPanel>$(Get-ImagePoste 'societes' $image 84 175)$(Get-TexteXaml $societe.Nom 17 'Texte' "FontWeight='SemiBold' TextAlignment='Center' Margin='0,8,0,2'")$(Get-TexteXaml $societe.Description 13 'Discret' "TextAlignment='Center'")</StackPanel></Button>"
         }
         $lignes = for ($i = 0; $i -lt @($cartes).Count; $i += 4) { "<StackPanel Orientation='Horizontal' HorizontalAlignment='Center'>$(@($cartes | Select-Object -Skip $i -First 4) -join '')</StackPanel>" }
         @"
@@ -5850,7 +5851,7 @@ $(Get-BoutonXaml (T 'poste_voir') 'tuiles' 'Secondaire' "DockPanel.Dock='Right' 
         $societe = ''
         if ($Poste.Societe) {
             $image = if ($Poste.Societe.Icone) { [string]$Poste.Societe.Icone } else { [System.IO.Path]::GetFileNameWithoutExtension([string]$Poste.Societe.FondEcran) }
-            $societe = "<Button Tag='changer' IsEnabled='$actif' AutomationProperties.Name='$(ConvertTo-Xaml (T 'poste_changer'))' Style='{StaticResource Secondaire}' Padding='12,6' Margin='0,0,12,0'><StackPanel Orientation='Horizontal'>$(Get-ImagePoste 'societes' $image 36)<StackPanel Margin='12,0,0,0'>$(Get-TexteXaml $Poste.Societe.Nom 15 'Texte' "FontWeight='SemiBold'")$(Get-TexteXaml (T 'poste_changer') 13 'Lien')</StackPanel></StackPanel></Button>"
+            $societe = "<Button Tag='changer' IsEnabled='$actif' AutomationProperties.Name='$(ConvertTo-Xaml (T 'poste_changer'))' Style='{StaticResource Secondaire}' Padding='12,6' Margin='0,0,12,0'><StackPanel Orientation='Horizontal'>$(Get-ImagePoste 'societes' $image 44 92)<StackPanel Margin='12,0,0,0'>$(Get-TexteXaml $Poste.Societe.Nom 15 'Texte' "FontWeight='SemiBold'")$(Get-TexteXaml (T 'poste_changer') 13 'Lien')</StackPanel></StackPanel></Button>"
         }
         $boutons = if (-not $actif) { Get-BoutonXaml (T 'arreter') 'arreter' 'Secondaire' "Height='46'" }
             elseif ($suite) { (Get-BoutonXaml (T 'poste_tout') 'tout' 'Secondaire' "Height='46' Margin='0,0,12,0'") + (Get-BoutonXaml (T 'poste_suite') 'suite:' 'Principal' "Height='46'") }

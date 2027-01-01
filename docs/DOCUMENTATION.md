@@ -137,7 +137,7 @@ Chaque étape a sa page dans `docs/scripts`, au nom du script.
   | `Bouton` | Texte du bouton vert du pas à pas |
   | `Aide` | Une phrase qui dit à quoi sert l'étape |
 
-- Les sociétés sont la liste de `reglages.json`, rubrique `Societes`. Une étape lit le choix avec `Get-Valeur 'Societe'`. L'image d'une société est celle de `icones\societes` qui a le même nom que son `FondEcran`, ou le nom donné dans le champ facultatif `Icone`. Sans société dans les réglages, cet écran n'apparaît pas.
+- Les sociétés sont la liste de `reglages.json`, rubrique `Societes`. Une étape lit le choix avec `Get-Valeur 'Societe'`. L'image d'une société est celle de `icones\societes` qui a le même nom que son `FondEcran`, ou le nom donné dans le champ facultatif `Icone`. Elle peut être carrée, ou en largeur comme un logo (700 x 336). Une image `xxx-sombre.png` la remplace en sombre. Sans société dans les réglages, cet écran n'apparaît pas.
 - L'avancement, les réponses et les journaux sont propres à chaque utilisateur, dans `%LOCALAPPDATA%\InstallationPC\InstallationPCData`.
 - L'utilisateur ne peut pas modifier `reglages.json`, les scripts ni les images : le dossier du programme est en lecture seule pour lui. Une modification faite par l'administrateur compte dès l'étape suivante.
 - Une étape ne doit rien écrire hors du profil de l'utilisateur, ni demander un redémarrage.
