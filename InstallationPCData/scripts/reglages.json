@@ -34,6 +34,9 @@
   },
   "Societes": {
     "FondEcran": "holding.jpg",
+    "FondsCommuns": [
+      { "Nom": "Groupe", "FondEcran": "holding.jpg", "AutresFonds": ["industrie-2.jpg"] }
+    ],
     "Liste": [
       { "Nom": "Societe A", "Description": "pieces voiture", "FondEcran": "voiture.jpg", "AutresFonds": ["freinage.jpg"], "Signature": "" },
       { "Nom": "Holding", "Description": "fonctions support", "FondEcran": "holding.jpg", "Signature": "" },

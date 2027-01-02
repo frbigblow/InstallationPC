@@ -12,7 +12,7 @@
 # une photo de Microsoft qui change toute seule.
 # Un bouton ouvre aussi les parametres de fond d'ecran de Windows.
 # Rien n'est bloque : l'utilisateur peut changer son fond d'ecran ensuite, et le programme n'y revient pas tout seul.
-# Un menu deroulant, ouvert sur sa societe, montre aussi les fonds des autres societes.
+# Un menu deroulant, ouvert sur sa societe, montre aussi les fonds communs (rubrique Societes, FondsCommuns) et ceux des autres societes.
 # Images des societes : reglages.json, rubrique Societes (FondEcran, et AutresFonds s'il y en a plusieurs), dossier InstallationPCData\fonds-ecran.
 
 . (Join-Path $PSScriptRoot '..\_commun.ps1')
@@ -29,10 +29,11 @@ function Get-Images([object[]]$Noms) {
 }
 
 # Societes qui ont des images : Nom, Images. La societe de l'utilisateur vient en premier, avec l'image par defaut si elle n'en a pas.
+# Viennent ensuite les fonds communs, qui ne sont pas des societes a choisir ailleurs, puis les autres societes.
 function Get-FondsSocietes {
     $sienne = @{ Nom = $(if ($NomSociete) { $NomSociete } else { 'Mon entreprise' }); Images = @() }
     $autres = @()
-    foreach ($societe in @($Societes.Liste | Where-Object { $_.Nom })) {
+    foreach ($societe in @(@($Societes.FondsCommuns) + @($Societes.Liste) | Where-Object { $_.Nom })) {
         $images = @(Get-Images (@($societe.FondEcran) + @($societe.AutresFonds)))
         if ($societe.Nom -eq $NomSociete) { $sienne.Images = $images }
         elseif ($images.Count) { $autres += @{ Nom = [string]$societe.Nom; Images = $images } }

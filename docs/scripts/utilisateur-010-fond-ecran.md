@@ -5,7 +5,7 @@ Mode utilisateur, script [`InstallationPCData/scripts/utilisateur/010-fond-ecran
 Propose des fonds d'écran, avec un aperçu de chacun :
 
 - un ou plusieurs fonds de la société choisie au premier écran de **Configurer mon poste** ;
-- ceux des autres sociétés, avec le menu déroulant du haut ;
+- les fonds communs et ceux des autres sociétés, avec le menu déroulant du haut ;
 - **Windows à la une**, une photo de Microsoft qui change toute seule.
 
 Le bouton **Ouvrir les paramètres de fond d'écran** ouvre la page de Windows. **Terminer** apparaît alors, pour garder le fond choisi là-bas.
@@ -16,6 +16,9 @@ Dans `reglages.json`, rubrique `Societes` :
 ```json
 "Societes": {
   "FondEcran": "holding.jpg",
+  "FondsCommuns": [
+    { "Nom": "Groupe", "FondEcran": "holding.jpg", "AutresFonds": ["industrie-2.jpg"] }
+  ],
   "Liste": [
     { "Nom": "Societe A", "Description": "pieces voiture", "FondEcran": "voiture.jpg", "AutresFonds": ["freinage.jpg"], "Signature": "" }
   ]
@@ -25,6 +28,7 @@ Dans `reglages.json`, rubrique `Societes` :
 | Champ | Rôle |
 |---|---|
 | `FondEcran`, en haut | Image des nouveaux utilisateurs ([`012-fond-ecran`](012-fond-ecran.md)), et des sociétés sans image |
+| `FondsCommuns` | Facultatif : autres entrées du menu déroulant, par exemple le groupe. Elles ne sont proposées que dans cette étape, pas dans le choix de la société ni pour la signature. Champs : `Nom`, `FondEcran`, `AutresFonds` |
 | `Nom`, `Description` | Texte sous l'image de la société. La description est facultative |
 | `Icone` | Facultatif : nom d'une image de `icones/societes`. Sans lui, celle qui a le même nom que `FondEcran` |
 | `FondEcran` d'une société | Nom de son image, proposée en premier |
