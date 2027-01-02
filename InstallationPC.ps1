@@ -4,7 +4,7 @@
   # --- Properties ---
   Title       : InstallationPC
   Description : Preparation des PC par phases, avec reprise.
-  Version     : 1.25.0					# File and product version (1 to 4 numbers)
+  Version     : 1.26.0					# File and product version (1 to 4 numbers)
   Product     :							# Product name (empty = Title)
   Author      :	frbigblow				# fills Company and Copyright when they are empty
   Company     :							# Publisher / company
@@ -81,7 +81,7 @@ if ($Silencieux) {
 
 # Identity (keep $Version in sync with the GitHub release tags)
 $AppName     = 'InstallationPC'           # program file name, window titles, release asset name
-$Version     = '1.25.0'                   # x.y.z
+$Version     = '1.26.0'                   # x.y.z
 $Author      = 'frbigblow'
 $GithubOwner = 'frbigblow'
 $GithubRepo  = 'InstallationPC'
@@ -227,7 +227,6 @@ $BuiltinLang['fr'] = @'
   "deja_en_cours_utilisateur": "La configuration est déjà ouverte.",
   "aucune_etape_utilisateur": "Aucune étape n'est disponible sur ce poste.",
   "phase_finie_utilisateur": "Configuration terminée.",
-  "phase_finie_alertes_utilisateur": "Configuration terminée, {0} étape(s) à vérifier. Cliquez sur leur image pour voir pourquoi.",
   "force_etape_utilisateur": "{1}",
   "log_phase_debut_utilisateur": "=== Mode utilisateur, session {1}, version {2} ===",
   "log_phase_fin_utilisateur": "=== Mode utilisateur terminé, {1} étape(s) à vérifier ===",
@@ -246,7 +245,6 @@ $BuiltinLang['fr'] = @'
   "poste_encours": "En cours",
   "poste_progres": "{0} sur {1} terminés",
   "poste_suite": "Me guider",
-  "poste_tout": "Tout lancer",
   "poste_etape": "Étape {0} sur {1}",
   "poste_configurer": "Configurer",
   "poste_passer": "Je n'en ai pas besoin",
@@ -5623,20 +5621,6 @@ if ($Utilisateur) {
     function Update-Integration([string]$Program, [switch]$RemoveDisabled) { }
     function Start-Lancement { }                         # attendre un clic sur Demarrer
 
-    # Jamais "Termine" : une etape ajoutee plus tard par l'administrateur reste a faire
-    function Complete-Phase {
-        $alertes = @(Get-Etapes 5 | Where-Object { (Get-Fiche 5 $_.Id).Statut -eq 'avertissement' -and -not (Test-Decochee 5 $_) }).Count
-        $script:Etat.Sessions['5'].Fin = Get-Horodatage
-        Save-Etat
-        Write-Journal 'OK' (T 'log_phase_fin' 5, $alertes)
-        $script:FinPhase = @{ Phase = 5; Alertes = $alertes }
-        Stop-Execution
-        Start-Delayed 50 {
-            Show-FenetrePrincipale
-            if ($script:FinPhase.Alertes) { [void](Show-Msg (T 'phase_finie_alertes_utilisateur' $script:FinPhase.Alertes)) } else { [void](Show-Msg (T 'phase_finie')) }
-        }
-    }
-
     # --- Ecrans : choix de la societe, pas a pas (une etape par ecran), tuiles (toutes les etapes)
     # Dessines en WPF, livre avec Windows, dans la fenetre habituelle. Tout est refait a chaque changement : l'etat est dans $Poste.
     foreach ($nom in 'PresentationFramework', 'PresentationCore', 'WindowsBase', 'System.Xaml', 'WindowsFormsIntegration') { Add-Type -AssemblyName $nom }
@@ -5859,7 +5843,7 @@ $(Get-BoutonXaml (T 'poste_voir') 'tuiles' 'Secondaire' "DockPanel.Dock='Right' 
             $societe = "<Button Tag='changer' IsEnabled='$actif' AutomationProperties.Name='$(ConvertTo-Xaml (T 'poste_changer'))' Style='{StaticResource Secondaire}' Padding='12,6' Margin='0,0,12,0'><StackPanel Orientation='Horizontal'>$(Get-ImagePoste 'societes' $image 44 92)<StackPanel Margin='12,0,0,0'>$(Get-TexteXaml $Poste.Societe.Nom 15 'Texte' "FontWeight='SemiBold'")$(Get-TexteXaml (T 'poste_changer') 13 'Lien')</StackPanel></StackPanel></Button>"
         }
         $boutons = if (-not $actif) { Get-BoutonXaml (T 'arreter') 'arreter' 'Secondaire' "Height='46'" }
-            elseif ($suite) { (Get-BoutonXaml (T 'poste_tout') 'tout' 'Secondaire' "Height='46' Margin='0,0,12,0'") + (Get-BoutonXaml (T 'poste_suite') 'suite:' 'Principal' "Height='46'") }
+            elseif ($suite) { Get-BoutonXaml (T 'poste_suite') 'suite:' 'Principal' "Height='46'" }
         @"
 <DockPanel Margin='28,18,28,18'>
 <DockPanel DockPanel.Dock='Top' Margin='4,0,4,12'><StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>$societe$(Get-BoutonCouleurs)</StackPanel>
@@ -5989,7 +5973,6 @@ $(Get-TexteXaml (T 'poste_lancement') 16 'Discret' "TextAlignment='Center' Margi
             'tuiles'  { $Poste.Vue = 'tuiles'; $Poste.Guide = $false }
             'voir'    { $Poste.Etape = $valeur }
             'suite'   { if (-not $valeur) { $Poste.Guide = $true }; Move-Suite $valeur }   # sans valeur : bouton "Me guider"
-            'tout'    { Start-Execution; return }
             'passer'  { if (-not (Set-StatutEtape 5 $valeur 'ignoree')) { return }; Move-Suite $valeur }
             'lancer'  { Start-EtapePoste $valeur; return }
             'tuile'   {

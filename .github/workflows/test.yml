@@ -1,0 +1,22 @@
+name: Test temporaire
+on: { push: { branches: [test-utilisateur] } }
+permissions: { contents: read }
+jobs:
+  t:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cas: captures.ps1, p: '150', ecran: 1920x1080 }
+    continue-on-error: true   # jamais d'echec : GitHub enverrait un mail a f. Lire le vrai resultat dans le journal.
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.p == 'ancien'
+        shell: cmd
+        run: copy /y t\base.ps1 InstallationPC.ps1
+      - shell: cmd
+        continue-on-error: true
+        timeout-minutes: 8   # sur l'etape : sur le job, un depassement enverrait un mail
+        env: { ZOOM: '${{ matrix.p }}', ECRAN: '${{ matrix.ecran }}' }
+        run: powershell -NoProfile -STA -ExecutionPolicy Bypass -File t\${{ matrix.cas }} & exit /b 0
