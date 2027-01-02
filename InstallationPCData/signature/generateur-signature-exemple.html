@@ -6,8 +6,8 @@
 <meta name="generator" content="generateur-signature">
 <title>Générateur de signature Outlook</title>
 <style>
-:root{color-scheme:light;--fond:#eef1f4;--carte:#fff;--texte:#1d2430;--bord:#d3d9e0;--doux:#5b6675;--champ:#9aa5b3;--manque:#fff5f5;--note:#fff4d6;--action:#0f5f9e;--action2:#0b4a7c;--lien:#0f5f9e;--survol:#e8f1f9;--erreur:#b02020;--bon:#1c6b36;--mail:#fff}
-:root.sombre{color-scheme:dark;--fond:#16181c;--carte:#23262b;--texte:#eceff3;--bord:#3b4048;--doux:#a9b2bf;--champ:#6d7682;--manque:#4a2528;--note:#4a3c14;--action:#2b7cc0;--action2:#3a8fd6;--lien:#8ec3ea;--survol:#2f3a45;--erreur:#ff9a94;--bon:#7fd492;--mail:#1f1f1f}
+:root{color-scheme:light;--fond:#eef1f4;--carte:#fff;--texte:#1d2430;--bord:#d3d9e0;--doux:#5b6675;--champ:#9aa5b3;--manque:#fff5f5;--note:#fff4d6;--action:#0f5f9e;--action2:#0b4a7c;--lien:#0f5f9e;--survol:#e8f1f9;--gris:#7f9fb8;--erreur:#b02020;--bon:#1c6b36;--mail:#fff}
+:root.sombre{color-scheme:dark;--fond:#16181c;--carte:#23262b;--texte:#eceff3;--bord:#3b4048;--doux:#a9b2bf;--champ:#6d7682;--manque:#4a2528;--note:#4a3c14;--action:#2b7cc0;--action2:#3a8fd6;--lien:#8ec3ea;--survol:#2f3a45;--gris:#56697a;--erreur:#ff9a94;--bon:#7fd492;--mail:#1f1f1f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 "Segoe UI",Arial,sans-serif}
 header{display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--carte);border-bottom:1px solid var(--bord);padding:16px 28px}
@@ -34,6 +34,9 @@ button.second{color:var(--lien);background:var(--carte);border:1px solid var(--l
 button.second:hover{background:var(--survol)}
 button.second.ok,button.second.ok:hover{color:#fff;background:#1c7a3c;border-color:#1c7a3c}
 button:disabled{opacity:.6;cursor:default}
+button.gris,button.gris:hover{position:relative;color:#fff;background:var(--gris);cursor:not-allowed}
+button.second.gris,button.second.gris:hover{color:var(--gris);background:var(--carte);border-color:var(--gris)}
+button.gris:hover::after,button.gris:focus-visible::after{content:attr(data-bulle);position:absolute;right:0;top:calc(100% + 8px);z-index:5;width:270px;padding:9px 12px;font:400 13px/1.4 "Segoe UI",Arial,sans-serif;text-align:left;white-space:normal;color:#fff;background:#1d2430;border:1px solid #5b6675;border-radius:6px;pointer-events:none}
 .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .case{display:flex;gap:8px;align-items:flex-start;font-weight:400}
 .case input{width:auto;margin:3px 0 0}
@@ -310,6 +313,7 @@ function dessiner() {
     x.querySelector('.vue').innerHTML = signatures[k];
     if (sombre()) assombrir(x.querySelector('.vue'));
   });
+  griser();
   $('note').hidden = !!($('rue').value.trim() && $('ville').value.trim());
 }
 // Adresse du site de l'utilisateur dans l'AD, si elle est remplie ; sinon celle de la societe
@@ -330,9 +334,20 @@ function enTexte(d) {
     d.tel && colle(' ', d.iTel, d.tel), d.port && colle(' ', d.iPort, d.port), colle(' ', d.iMail, d.mail), d.iSite].filter((x, i) => x || i === 1).join('\r\n').trim();
 }
 function dire(texte, bon) { $('etat').textContent = texte; $('etat').classList.toggle('bon', !!bon); }
+const manquants = () => ['prenom', 'nom', 'poste', 'mail'].filter(id => !$(id).value.trim());
+// Boutons grises, avec la raison dans une bulle au survol. Pas "disabled" : un clic sur Copier montre les champs a remplir.
+function griser() {
+  const form = manquants().length ? 'Remplissez le formulaire pour terminer la signature.' : '';
+  const poste = POSTE ? '' : 'La page n\'est pas ouverte avec «\u00a0Configurer mon poste\u00a0» : ce bouton ne fonctionne pas.';
+  for (const [genre, raison] of [['.copier', form], ['.ajouter', poste || form]]) document.querySelectorAll(genre).forEach(b => {
+    b.classList.toggle('gris', !!raison);
+    b.setAttribute('aria-disabled', !!raison);
+    if (raison) { b.dataset.bulle = raison; b.setAttribute('aria-description', raison); } else { delete b.dataset.bulle; b.removeAttribute('aria-description'); }
+  });
+}
 // Faux, avec un message, s'il manque un champ obligatoire
 function complet() {
-  const vides = ['prenom', 'nom', 'poste', 'mail'].filter(id => !$(id).value.trim());
+  const vides = manquants();
   ['prenom', 'nom', 'poste', 'mail'].forEach(id => $(id).classList.toggle('manque', vides.includes(id)));
   if (vides.length) { dire('Remplissez les champs en rouge.'); $(vides[0]).focus(); return false; }
   dire('');
@@ -345,7 +360,7 @@ function reussi(bouton, texte) {
 }
 // Outlook classique : la signature part vers InstallationPC, sur ce PC, qui cree les fichiers
 async function ajouter(k, bouton) {
-  if (!complet()) return;
+  if (!POSTE || !complet()) return;
   const d = donnees(false), html = composer(d)[k].replace(/[^\x00-\x7f]/gu, c => '&#' + c.codePointAt(0) + ';');
   bouton.disabled = true;
   try {
@@ -402,7 +417,7 @@ if (POSTE) {
 // Case cochee d'avance si l'etape 050-outlook a donne Outlook classique. Sans l'etape 070, la page ne peut pas ecrire sur le PC : bouton grise.
 function afficherClassique() {
   const c = $('classique').checked;
-  document.querySelectorAll('.ajouter').forEach(b => { b.hidden = !c; b.disabled = !POSTE; });
+  document.querySelectorAll('.ajouter').forEach(b => { b.hidden = !c; });
   document.querySelectorAll('.copier').forEach(b => b.classList.toggle('second', c && !!POSTE));
   $('ligneDefaut').hidden = $('avisClassique').hidden = !c || !POSTE;
   $('sansEtape').hidden = !c || !!POSTE;

@@ -1,0 +1,15 @@
+name: Test temporaire
+on: { push: { branches: [test-signature-page] } }
+permissions: { contents: read }
+jobs:
+  t:
+    strategy: { fail-fast: false, matrix: { cas: [page, exemple] } }
+    continue-on-error: true
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+      - shell: cmd
+        continue-on-error: true
+        timeout-minutes: 14
+        env: { CAS: "${{ matrix.cas }}" }
+        run: powershell -NoProfile -STA -ExecutionPolicy Bypass -File t\signature-page.ps1 & exit /b 0
