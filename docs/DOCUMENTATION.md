@@ -147,7 +147,7 @@ Chaque étape a sa page dans `docs/scripts`, au nom du script.
 | Étape | Rôle |
 |---|---|
 | [`005-applis-par-defaut`](scripts/utilisateur-005-applis-par-defaut.md) | Listes déroulantes pour choisir les applications par défaut, à confirmer dans les Paramètres |
-| [`010-fond-ecran`](scripts/utilisateur-010-fond-ecran.md) | Demande le fond d'écran : celui de la société ou Windows à la une |
+| [`010-fond-ecran`](scripts/utilisateur-010-fond-ecran.md) | Demande le fond d'écran : une image, un diaporama ou Windows à la une |
 | [`015-theme-windows`](scripts/utilisateur-015-theme-windows.md) | Demande Windows en sombre ou en clair, avec une capture de chaque |
 | [`020-lecteurs`](scripts/utilisateur-020-lecteurs.md) | Ajoute et retire les lecteurs réseau, avec le compte de chacun |
 | [`030-imprimantes`](scripts/utilisateur-030-imprimantes.md) | Installe les imprimantes choisies sur les serveurs d'impression, triées par site, et celle par défaut |

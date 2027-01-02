@@ -6,6 +6,7 @@ Propose des fonds d'écran, avec un aperçu de chacun :
 
 - un ou plusieurs fonds de la société choisie au premier écran de **Configurer mon poste** ;
 - les fonds communs et ceux des autres sociétés, avec le menu déroulant du haut ;
+- un **diaporama** des fonds de la société montrée, ou de toutes les sociétés, avec la durée à choisir ;
 - **Windows à la une**, une photo de Microsoft qui change toute seule.
 
 Le bouton **Ouvrir les paramètres de fond d'écran** ouvre la page de Windows. **Terminer** apparaît alors, pour garder le fond choisi là-bas.
@@ -39,6 +40,9 @@ Les images sont dans `InstallationPCData/fonds-ecran`, en 1920 x 1080 ou plus. C
 
 ## À savoir
 - Une image absente du dossier n'est pas proposée. Une société sans image n'est pas dans le menu déroulant.
+- Les diaporamas sont ceux de Windows : aucun programme ne tourne et aucune image n'est copiée. Les images passent dans le désordre, toutes les 30 minutes par défaut. L'utilisateur peut tout changer dans les paramètres de Windows, qui peut aussi les arrêter sur batterie.
+- Le diaporama garde la liste des images du jour où il est choisi : après un ajout de fonds, relancer l'étape.
+- Une société avec un seul fond n'a pas de diaporama.
 - Les images sont copiées sur tous les PC : les garder légères (jpg, environ 1 Mo).
 - Société sans image, ou pas de société : l'image du haut est proposée. Sans image ni Windows à la une, l'étape est ignorée.
 - Après un changement de société, relancer l'étape pour changer le fond d'écran.
