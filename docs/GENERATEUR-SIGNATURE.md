@@ -19,7 +19,7 @@ L'étape [`070-signature`](scripts/utilisateur-070-signature.md) ouvre la vraie 
 
 1. Choisir la société et remplir les champs. Un téléphone vide retire sa ligne.
 2. Cliquer sur **Copier** au-dessus du modèle voulu, puis suivre le tuto de son Outlook, dans l'un des deux menus déroulants en haut de la page : **Outlook web ou application du Microsoft Store**, avec un bouton qui ouvre la bonne page d'Outlook, ou **Outlook classique**.
-3. Pour ne pas la créer à la main dans Outlook classique, cocher **J'utilise Outlook classique** : le bouton **Ajouter à Outlook classique** apparaît. Il ne marche que si la page est ouverte par l'étape ; sinon il est grisé, et il reste le tuto.
+3. Pour ne pas la créer à la main dans Outlook classique, cocher **J'utilise Outlook classique** : le bouton **Ajouter à Outlook classique** apparaît. Il ne marche que si la page est ouverte par l'étape ; sinon il est grisé, et il reste le tuto. Les boutons restent aussi grisés tant que le prénom, le nom, le poste et le mail ne sont pas remplis ; la raison s'affiche au survol.
 
 | Option | Où | Effet |
 |---|---|---|
