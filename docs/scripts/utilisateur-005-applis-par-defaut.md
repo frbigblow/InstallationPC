@@ -26,7 +26,7 @@ Rien n'est obligatoire. **Terminer** prévient une fois si un choix n'est pas co
 
 ## À savoir
 - Une application absente de la liste n'a pas déclaré ce type à Windows (clé `RegisteredApplications`), par exemple 7-Zip.
-- La fenêtre s'ouvre à chaque lancement de l'étape, seule ou avec **Tout lancer**, même si un lancement précédent a été arrêté.
+- La fenêtre s'ouvre à chaque lancement de l'étape, même si un lancement précédent a été arrêté.
 - Chaque catégorie est jugée sur un seul type : `https`, `.pdf`, `mailto`, `.mp4`, `.mp3` et `.jpg`. Les autres types, par exemple `.mkv`, ne sont pas vérifiés.
 - Cette étape passe en premier : [`050-outlook`](utilisateur-050-outlook.md) et [`999-raccourcis`](utilisateur-999-raccourcis.md) ont besoin du navigateur choisi ici.
 - Quand l'étape est refaite, si l'utilisateur a choisi un autre Outlook que le classique dans [`050-outlook`](utilisateur-050-outlook.md), le mail reste **Au choix**.

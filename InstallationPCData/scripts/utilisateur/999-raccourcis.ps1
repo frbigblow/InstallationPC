@@ -79,7 +79,7 @@ function Get-Logiciels {
     }
 }
 
-# Outlook choisi a l'etape Mail. "Tout lancer" pose toutes les questions avant de travailler : la reponse compte donc avant la valeur gardee.
+# Outlook choisi a l'etape Mail. La reponse compte avant la valeur gardee.
 function Get-ChoixMail {
     if (-not $Contexte.Donnees) { return '' }
     $reponse = Join-Path $Contexte.Donnees "reponses\phase$($Contexte.Phase)_050-outlook.json"

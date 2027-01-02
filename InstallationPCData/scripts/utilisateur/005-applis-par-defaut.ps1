@@ -303,7 +303,7 @@ Invoke-Etape -Questions {
     if ($Ui.Fini) { Save-Reponse @{ Vu = $true } }
 } -Valide {
     param($Reponse)
-    return $Contexte.Mode -ne 'questions' -and [bool]$Reponse.PSObject.Properties['Vu']   # Tout lancer : toujours montrer la fenetre
+    return $Contexte.Mode -ne 'questions' -and [bool]$Reponse.PSObject.Properties['Vu']   # toujours montrer la fenetre
 } -Action {
     if (-not ('Ipc.Associations' -as [type])) { Import-ApiAssociations }
     $lignes = @(Get-Lignes)

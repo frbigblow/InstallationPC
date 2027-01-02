@@ -122,7 +122,7 @@ Invoke-Etape -Questions {
     if ($Ui.Choix) { Save-Reponse @{ Navigateurs = $Ui.Choix; Ouverts = $Ui.Ouverts } }
 } -Valide {
     param($Reponse)
-    return $Contexte.Mode -ne 'questions' -and [bool]$Reponse.PSObject.Properties['Navigateurs']   # Tout lancer : toujours montrer la fenetre
+    return $Contexte.Mode -ne 'questions' -and [bool]$Reponse.PSObject.Properties['Navigateurs']   # toujours montrer la fenetre
 } -Action {
     param($Reponse)
     $ouverts = @($Reponse.Ouverts | Where-Object { $_ })
